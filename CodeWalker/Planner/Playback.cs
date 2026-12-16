@@ -15,7 +15,7 @@ namespace CodeWalker.Planner
         public static readonly float[] PlaySpeeds = { 0.5f, 1f, 2f };
         private const float MoveSeconds = 6f;   // переход между этапами при скорости ×1 (было 3 — вдвое медленнее)
         private const float HoldSeconds = 0.6f; // пауза на каждом этапе
-        internal const float CarSpeed = 2f;     // машина едет в 2 раза быстрее людей: доезжает за половину перехода и стоит
+        internal const float CarSpeed = 1.8f;   // машина едет в 1,8 раза быстрее людей: доезжает раньше и стоит
 
         /// <summary>Доля перехода для элемента: машины проходят свой путь быстрее.</summary>
         internal static float KindPhase(PlanElementKind k, float f) => k == PlanElementKind.Car ? Math.Min(1f, f * CarSpeed) : f;
