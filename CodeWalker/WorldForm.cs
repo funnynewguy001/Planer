@@ -312,6 +312,7 @@ namespace CodeWalker
             Controls.Add(PlannerPositions);
             PlannerPositions.AttachButton(PlannerTop);
             Text = "Планер";
+            try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { } // значок Планера в окне и на панели задач
         }
 
 
