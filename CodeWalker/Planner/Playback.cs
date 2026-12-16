@@ -70,15 +70,19 @@ namespace CodeWalker.Planner
             {
                 if (Playing) StopPlayLocked();
                 FinishRoute(); // маршрут, который ещё рисуется, считаем готовым (и раздаём группе)
-                add = StageIndex >= Plan.Stages.Count - 1;
-                if (add && Plan.Stages.Count >= MaxStages) return;
+                // у последнего этапа есть маршруты — нужен этап, куда они добегут
+                add = false;
+                foreach (var e in Plan.Stages[Plan.Stages.Count - 1].Elements) if (e.Path.Count > 0) { add = true; break; }
+                if (add && Plan.Stages.Count >= MaxStages) add = false;
+                if (add) StageIndex = Plan.Stages.Count - 1;
             }
-            if (add) { AddStage(); lock (SyncRoot) StageIndex--; }
+            if (add) AddStage();
             lock (SyncRoot)
             {
                 draft = null; grabbed = null; erasing = false;
                 ClearMulti();
-                PlayPosition = StageIndex;
+                StageIndex = 0;
+                PlayPosition = 0; // весь план с начала: доехали, высадились, побежали
                 holdLeft = 0; // сразу бежим, без паузы
                 Playing = true;
                 playClock.Restart();

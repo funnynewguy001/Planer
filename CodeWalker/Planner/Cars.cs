@@ -136,6 +136,7 @@ namespace CodeWalker.Planner
             var lead = pathCar;
             pathCar = null;
             var group = routeGroup; routeGroup = null;
+            if (lead != null) lastRouted = group ?? new List<PlanElement> { lead };
             if (lead == null || group == null) return;
             foreach (var e in group)
             {
@@ -152,6 +153,73 @@ namespace CodeWalker.Planner
                 }
                 if (e.Kind == PlanElementKind.Player) e.TargetId = lead.TargetId;
             }
+        }
+
+        // кому последним рисовали маршрут: «Высадить в конце пути» сразу после маршрута берёт эти машины
+        private List<PlanElement> lastRouted;
+
+        private const float DoorOffset = 1.5f; // высаженный встаёт вплотную у своей двери
+
+        /// <summary>Место у двери снаружи машины для сиденья.</summary>
+        private static Vector3 DoorPosition(PlanElement car, int seat)
+        {
+            var o = SeatOffsets[Math.Max(0, Math.Min(CarSeats - 1, seat))];
+            return car.Anchor + CarRight(car.Yaw) * (Math.Sign(o.X) * DoorOffset) + CarForward(car.Yaw) * o.Y;
+        }
+
+        /// <summary>Внутри кузова (а не рядом с машиной).</summary>
+        private static bool InCarBody(PlanElement car, Vector3 p)
+        {
+            var d = p - car.Anchor;
+            float x = Vector3.Dot(d, CarRight(car.Yaw)), y = Vector3.Dot(d, CarForward(car.Yaw));
+            return Math.Abs(x) < 1.0f && Math.Abs(y) < 2.3f;
+        }
+
+        /// <summary>
+        /// План «доехали — высадились»: добавляет следующий этап, где выбранные машины стоят в конце своего пути,
+        /// а сидевшие в них — у своих дверей. Высаженные сразу выделены группой: можно жать «Маршрут» и рисовать, куда бегут.
+        /// Возвращает число высаженных; -1 — машина не выбрана, -2 — этапов слишком много.
+        /// </summary>
+        public int UnloadAtEnd()
+        {
+            var carIds = new HashSet<int>();
+            lock (SyncRoot)
+            {
+                if (Playing) StopPlayLocked();
+                if (pathCar != null) FinishRoute();
+                foreach (var e in multi) if (e.Kind == PlanElementKind.Car && Stage.Elements.Contains(e)) carIds.Add(e.Id);
+                // только что рисовали маршрут группе машин (и выбрана одна из них / ничего) — высаживаем всю группу
+                bool useLast = lastRouted != null && (Selected == null || lastRouted.Contains(Selected));
+                if (carIds.Count == 0 && useLast)
+                    foreach (var e in lastRouted) if (e.Kind == PlanElementKind.Car && Stage.Elements.Contains(e)) carIds.Add(e.Id);
+                if (carIds.Count == 0 && Selected != null && Selected.Kind == PlanElementKind.Car && Stage.Elements.Contains(Selected)) carIds.Add(Selected.Id);
+                if (carIds.Count == 0) return -1;
+                if (Plan.Stages.Count >= MaxStages) return -2;
+            }
+            AddStage(); // машины — в конце пути, сидящие — в них
+            int n;
+            lock (SyncRoot)
+            {
+                var pax = new List<PlanElement>();
+                foreach (var car in Stage.Elements)
+                {
+                    if (car.Kind != PlanElementKind.Car || !carIds.Contains(car.Id)) continue;
+                    foreach (var p in Stage.Elements)
+                    {
+                        if (p.Kind != PlanElementKind.Player || p.CarId != car.Id || p.Points.Count == 0) continue;
+                        p.Points[0] = new PlanPoint(DoorPosition(car, p.Seat));
+                        p.CarId = 0; p.Seat = 0; p.Yaw = car.Yaw;
+                        pax.Add(p);
+                    }
+                }
+                multi.Clear();
+                foreach (var p in pax) multi.Add(p);
+                if (pax.Count > 0) Selected = pax[0];
+                lastRouted = null;
+                n = pax.Count;
+            }
+            RaiseChanged();
+            return n;
         }
 
         public bool EditingRoute { get { lock (SyncRoot) return pathCar != null && pathCar.Kind == PlanElementKind.Player; } }
@@ -202,7 +270,8 @@ namespace CodeWalker.Planner
             var car = FindNearest(g.Anchor, CarPickRadius, false, PlanElementKind.Car);
             if (car != null)
             {
-                if (car.Id == g.CarId) { g.Points[0] = new PlanPoint(SeatPosition(car, g.Seat)); return; } // осталась в своей машине
+                if (car.Id == g.CarId && InCarBody(car, g.Anchor)) { g.Points[0] = new PlanPoint(SeatPosition(car, g.Seat)); return; } // осталась в своей машине
+                if (car.Id == g.CarId) { g.CarId = 0; g.Seat = 0; return; } // вытащили к двери — вышла и стоит рядом
                 if (SeatPlayer(g, car)) return;
             }
             g.CarId = 0; g.Seat = 0; // вытащили из машины — стоит на земле
@@ -266,6 +335,24 @@ namespace CodeWalker.Planner
                       : yaw;
             }
             foreach (var car in frame) if (car.Kind == PlanElementKind.Car) SyncSeated(frame, car);
+
+            // высадка: машина доехала — сидевшие выходят к своим дверям (как в следующем этапе)
+            foreach (var m in frame)
+            {
+                if (m.Kind != PlanElementKind.Player || m.CarId == 0 || m.Points.Count == 0) continue;
+                if (!nextById.TryGetValue(m.Id, out var b) || b.CarId != 0 || b.Points.Count == 0) continue;
+                PlanElement srcCar = null;
+                foreach (var a in from.Elements) if (a.Kind == PlanElementKind.Car && a.Id == m.CarId) { srcCar = a; break; }
+                bool carMoves = srcCar != null && (srcCar.Path.Count > 0 ||
+                    (nextById.TryGetValue(srcCar.Id, out var nc) && Vector3.Distance(nc.Anchor, srcCar.Anchor) > 0.05f));
+                float start = carMoves ? Math.Min(0.9f, 1f / CarSpeed) : 0f;
+                if (f0 <= start) continue;
+                float t = Math.Min(1f, (f0 - start) / (1f - start));
+                t = t * t * (3 - 2 * t);
+                m.Points[0] = new PlanPoint(Vector3.Lerp(m.Anchor, b.Anchor, t));
+                m.CarId = 0; m.Seat = 0; // в кадре — уже человечек, а не кружок над сиденьем
+                m.Yaw = b.Yaw;
+            }
         }
 
         // пеший путь по навмешу между соседними точками маршрута (кэш: считается один раз)

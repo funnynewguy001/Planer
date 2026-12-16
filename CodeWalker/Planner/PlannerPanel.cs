@@ -260,9 +260,21 @@ namespace CodeWalker.Planner
                     MessageBox.Show("Сначала выберите игрока или машину: щёлкните по ним стрелкой «Выбор».\nГруппу — Ctrl + рамка или Ctrl + щелчок по каждому.\nИгроку в машине маршрут не нужен — он едет с машиной.", "Маршрут", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 focusMap();
             };
+            var unload = Add(new FlatButton { Text = "Высадить в конце пути" }, 30, 6);
+            unload.Click += (s, e) =>
+            {
+                int n = ctl.UnloadAtEnd();
+                if (n == -1)
+                    MessageBox.Show("Сначала выберите машину (или группу машин Ctrl + рамкой) и нарисуйте ей маршрут.", "Высадка", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                else if (n == -2)
+                    MessageBox.Show("Слишком много этапов.", "Высадка", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                else if (n == 0)
+                    MessageBox.Show("Машина доедет, но в ней никого нет. Посадите людей: перетащите метку на машину.", "Высадка", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                focusMap();
+            };
             var runRoutes = Add(new FlatButton { Text = "▶  Запуск" }, 30, 6);
             runRoutes.Click += (s, e) => { ctl.PlayRoutes(); focusMap(); };
-            Add(new Label { Text = "Группа: Ctrl + рамка / Ctrl + щелчок, бегут строем\nЩелчки — точки (на крышу — залезет), Enter — готово\nПКМ зажать — повернуть камеру, WASD — лететь\nЩелчок по противнику — убить его в конце\n«Запуск» — человечки и машины поедут по маршрутам\nBackspace — убрать точку, Esc — убрать маршрут", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 8);
+            Add(new Label { Text = "План: машины → «Маршрут» → «Высадить в конце пути»\n→ высаженные уже выделены → «Маршрут» → куда бегут\nГруппа: Ctrl + рамка / Ctrl + щелчок, бегут строем\nЩелчки — точки (на крышу — залезет), Enter — готово\nПКМ зажать — повернуть камеру, WASD — лететь\nЩелчок по противнику — убить его в конце\n«Запуск» — весь план с начала\nBackspace — убрать точку, Esc — убрать маршрут", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 8);
 
             // тренировка: бег и стрельба от лица игрока
             Section("Тренировка");
