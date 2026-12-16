@@ -103,8 +103,8 @@ namespace CodeWalker.Planner
             {
                 if (Playing) StopPlayLocked();
                 var p = Selected;
-                if (p == null || p.Kind != PlanElementKind.Player || !Stage.Elements.Contains(p)) return false;
-                if (p.CarId != 0) return false; // сидит в машине — едет с ней
+                if (p == null || (p.Kind != PlanElementKind.Player && p.Kind != PlanElementKind.Car) || !Stage.Elements.Contains(p)) return false;
+                if (p.Kind == PlanElementKind.Player && p.CarId != 0) return false; // сидит в машине — едет с ней
                 multi.Clear(); boxing = false; draft = null; grabbed = null;
                 PushUndo();
                 p.Path.Clear();
@@ -119,7 +119,7 @@ namespace CodeWalker.Planner
         /// <summary>Пока рисуется маршрут человечка, любой щелчок по карте ставит точку (любой инструмент).</summary>
         private bool RouteMouseDown()
         {
-            if (pathCar == null || pathCar.Kind != PlanElementKind.Player) return false;
+            if (pathCar == null || (pathCar.Kind != PlanElementKind.Player && Tool == PlanTool.Car)) return false; // инструментом «Машина» путь ставит CarPathMouseDown
             if (hoverHit) pathCar.Path.Add(new PlanPoint(hoverPos));
             return true;
         }
@@ -205,7 +205,7 @@ namespace CodeWalker.Planner
                 if (nextById.TryGetValue(m.Id, out var b))
                 {
                     // в следующем этапе игрок не сдвинут (стоит на старте) — значит, просто бежит по маршруту, назад не возвращаемся
-                    bool unmoved = !isCar && Vector3.Distance(b.Anchor, src.Anchor) < 0.05f;
+                    bool unmoved = Vector3.Distance(b.Anchor, src.Anchor) < 0.05f;
                     if ((b.Kind != PlanElementKind.Player || b.CarId == 0) && !unmoved) pts.Add(b.Anchor);
                     else { var nc = CarById(to.Elements, b.CarId); if (nc != null) pts.Add(SeatPosition(nc, b.Seat)); } // добежал и сел в машину
                 }

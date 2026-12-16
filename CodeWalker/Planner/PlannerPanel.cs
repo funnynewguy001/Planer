@@ -252,17 +252,17 @@ namespace CodeWalker.Planner
             FillMaps();
 
             // маршрут человечка: точки, по которым он бежит при проигрывании (на крыши — залезает)
-            Section("Маршрут игрока");
-            var route = Add(new FlatButton { Text = "Маршрут выбранного игрока" }, 30, 6);
+            Section("Маршрут");
+            var route = Add(new FlatButton { Text = "Маршрут игрока или машины" }, 30, 6);
             route.Click += (s, e) =>
             {
                 if (!ctl.StartRoute())
-                    MessageBox.Show("Сначала выберите игрока: щёлкните по нему стрелкой «Выбор».\nИгроку в машине маршрут не нужен — он едет с машиной.", "Маршрут", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Сначала выберите игрока или машину: щёлкните по ним стрелкой «Выбор».\nИгроку в машине маршрут не нужен — он едет с машиной.", "Маршрут", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 focusMap();
             };
             var runRoutes = Add(new FlatButton { Text = "▶  Запуск" }, 30, 6);
             runRoutes.Click += (s, e) => { ctl.PlayRoutes(); focusMap(); };
-            Add(new Label { Text = "Щелчки — точки (на крышу — залезет), Enter — готово\nЩелчок по противнику — убить его в конце\n«Запуск» — человечки побегут по маршрутам\nBackspace — убрать точку, Esc — убрать маршрут", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 8);
+            Add(new Label { Text = "Щелчки — точки (на крышу — залезет), Enter — готово\nЩелчок по противнику — убить его в конце\n«Запуск» — человечки и машины поедут по маршрутам\nBackspace — убрать точку, Esc — убрать маршрут", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 8);
 
             // тренировка: бег и стрельба от лица игрока
             Section("Тренировка");

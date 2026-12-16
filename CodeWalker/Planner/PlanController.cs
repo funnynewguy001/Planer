@@ -219,10 +219,17 @@ namespace CodeWalker.Planner
                 foreach (var e in s.Elements)
                 {
                     // игрок с маршрутом в новом этапе стоит там, куда добежал
-                    if (e.Kind == PlanElementKind.Player && e.CarId == 0 && e.Path.Count > 0 && e.Points.Count > 0)
-                        e.Points[0] = e.Path[e.Path.Count - 1];
+                    if ((e.Kind == PlanElementKind.Car || (e.Kind == PlanElementKind.Player && e.CarId == 0)) && e.Path.Count > 0 && e.Points.Count > 0)
+                    {
+                        var last = e.Path[e.Path.Count - 1].ToVector3();
+                        var prev = e.Path.Count > 1 ? e.Path[e.Path.Count - 2].ToVector3() : e.Anchor;
+                        var d = last - prev; d.Z = 0;
+                        if (d.Length() > 0.5f) e.Yaw = YawFromTo(prev, last); // смотрит/капот туда, куда ехал
+                        e.Points[0] = new PlanPoint(last);
+                    }
                     e.Path.Clear(); // путь/маршрут относится к переходу из этапа, где его нарисовали
                 }
+                foreach (var car in s.Elements) if (car.Kind == PlanElementKind.Car) SyncSeated(s.Elements, car); // сидящие — в своей машине
                 Plan.Stages.Insert(StageIndex + 1, s);
                 StageIndex++;
             }

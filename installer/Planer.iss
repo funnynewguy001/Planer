@@ -1,6 +1,6 @@
 ﻿; Установщик нового планировщика каптов (сборка Inno Setup 7: ISCC.exe WaveCaptPlanner2.iss)
 #define AppName "Планер"
-#define AppVer "2.0.0"
+#define AppVer "2.0.1"
 #define BinDir "..\CodeWalker\bin\Release\net48"
 
 [Setup]
@@ -47,3 +47,4 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\CodeWalker.exe"; WorkingDir: 
 
 [Run]
 Filename: "{app}\CodeWalker.exe"; Description: "Запустить {#AppName}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+
