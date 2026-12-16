@@ -38,6 +38,13 @@ namespace CodeWalker.Planner
             boxing = false;
             float x0 = Math.Min(boxA.X, boxB.X), x1 = Math.Max(boxA.X, boxB.X);
             float y0 = Math.Min(boxA.Y, boxB.Y), y1 = Math.Max(boxA.Y, boxB.Y);
+            if (x1 - x0 < 1.5f && y1 - y0 < 1.5f)
+            {
+                // Ctrl + щелчок (без рамки): добавить метку к выделению или убрать из него
+                var hit = FindNearest(boxA, 2.0f, true);
+                if (hit != null && Movable(hit)) { if (!multi.Remove(hit)) multi.Add(hit); }
+                return true;
+            }
             multi.Clear();
             foreach (var e in Stage.Elements)
             {
@@ -101,7 +108,7 @@ namespace CodeWalker.Planner
         }
 
         /// <summary>Сброс выделения и всего «начатого» (рамка, путь машины, перетаскивание) — при смене плана/этапа, отмене и т.п.</summary>
-        private void ClearMulti() { multi.Clear(); boxing = false; pathCar = null; grabbed = null; }
+        private void ClearMulti() { multi.Clear(); boxing = false; pathCar = null; routeGroup = null; grabbed = null; }
 
         private void RenderSelection(List<VertexTypePC> lines, List<VertexTypePC> tris)
         {

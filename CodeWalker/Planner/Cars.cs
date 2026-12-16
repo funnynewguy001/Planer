@@ -102,16 +102,56 @@ namespace CodeWalker.Planner
             lock (SyncRoot)
             {
                 if (Playing) StopPlayLocked();
+                // группа: выделенные Ctrl+рамкой/Ctrl+щелчком игроки (не в машине) и машины
+                var group = new List<PlanElement>();
+                foreach (var e in multi) if (CanRoute(e) && Stage.Elements.Contains(e)) group.Add(e);
                 var p = Selected;
-                if (p == null || (p.Kind != PlanElementKind.Player && p.Kind != PlanElementKind.Car) || !Stage.Elements.Contains(p)) return false;
-                if (p.Kind == PlanElementKind.Player && p.CarId != 0) return false; // сидит в машине — едет с ней
+                if (group.Count > 0 && (p == null || !group.Contains(p))) p = group[0];
+                if (p == null || !CanRoute(p) || !Stage.Elements.Contains(p)) return false;
                 multi.Clear(); boxing = false; draft = null; grabbed = null;
                 PushUndo();
                 p.Path.Clear();
+                routeGroup = group.Count > 1 ? group : null;
+                if (routeGroup != null) foreach (var e in routeGroup) { e.Path.Clear(); e.TargetId = 0; }
                 pathCar = p;
+                Selected = p;
             }
             RaiseChanged();
             return true;
+        }
+
+        private static bool CanRoute(PlanElement e) =>
+            e.Kind == PlanElementKind.Car || (e.Kind == PlanElementKind.Player && e.CarId == 0);
+
+        // все, кто бежит по рисуемому маршруту (null — один)
+        private List<PlanElement> routeGroup;
+        public int RouteGroupCount { get { lock (SyncRoot) return routeGroup?.Count ?? (pathCar != null ? 1 : 0); } }
+
+        /// <summary>
+        /// Маршрут готов: остальные из группы получают тот же маршрут со своим смещением от ведущего —
+        /// бегут строем, как стояли. Высота точки — земля под ней (если найдётся рядом), иначе как у ведущего.
+        /// </summary>
+        private void FinishRoute()
+        {
+            var lead = pathCar;
+            pathCar = null;
+            var group = routeGroup; routeGroup = null;
+            if (lead == null || group == null) return;
+            foreach (var e in group)
+            {
+                if (e == lead || !Stage.Elements.Contains(e)) continue;
+                var off = e.Anchor - lead.Anchor; off.Z = 0;
+                e.Path.Clear();
+                foreach (var pt in lead.Path)
+                {
+                    var q = pt.ToVector3() + off;
+                    float? z = null;
+                    try { z = GroundAt?.Invoke(q.X, q.Y); } catch { }
+                    if (z.HasValue && Math.Abs(z.Value - q.Z) < 3f) q.Z = z.Value; // на той же высоте рядом — ставим на землю
+                    e.Path.Add(new PlanPoint(q));
+                }
+                if (e.Kind == PlanElementKind.Player) e.TargetId = lead.TargetId;
+            }
         }
 
         public bool EditingRoute { get { lock (SyncRoot) return pathCar != null && pathCar.Kind == PlanElementKind.Player; } }
@@ -128,8 +168,14 @@ namespace CodeWalker.Planner
         private bool CarPathKeyDown(Keys key)
         {
             if (pathCar == null) return false;
-            if (key == Keys.Enter) { pathCar = null; return true; }
-            if (key == Keys.Escape) { pathCar.Path.Clear(); pathCar = null; return true; }
+            if (key == Keys.Enter) { FinishRoute(); return true; }
+            if (key == Keys.Escape)
+            {
+                pathCar.Path.Clear();
+                if (routeGroup != null) foreach (var e in routeGroup) e.Path.Clear();
+                pathCar = null; routeGroup = null;
+                return true;
+            }
             if (key == Keys.Back) { if (pathCar.Path.Count > 0) pathCar.Path.RemoveAt(pathCar.Path.Count - 1); return true; }
             return false;
         }

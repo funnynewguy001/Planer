@@ -69,7 +69,7 @@ namespace CodeWalker.Planner
             lock (SyncRoot)
             {
                 if (Playing) StopPlayLocked();
-                pathCar = null; // маршрут, который ещё рисуется, считаем готовым
+                FinishRoute(); // маршрут, который ещё рисуется, считаем готовым (и раздаём группе)
                 add = StageIndex >= Plan.Stages.Count - 1;
                 if (add && Plan.Stages.Count >= MaxStages) return;
             }

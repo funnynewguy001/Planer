@@ -53,7 +53,7 @@ namespace CodeWalker.Planner
             var enemy = FindNearest(hoverPos, EnemyPickRadius, false, PlanElementKind.Enemy);
             if (enemy == null) return false;
             pathCar.TargetId = enemy.Id;
-            pathCar = null;
+            FinishRoute(); // группа получает маршрут и ту же цель
             return true;
         }
 

@@ -1,6 +1,6 @@
 ﻿; Установщик нового планировщика каптов (сборка Inno Setup 7: ISCC.exe WaveCaptPlanner2.iss)
 #define AppName "Планер"
-#define AppVer "2.0.5"
+#define AppVer "2.0.6"
 #define BinDir "..\CodeWalker\bin\Release\net48"
 
 [Setup]
