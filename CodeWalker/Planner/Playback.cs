@@ -13,7 +13,7 @@ namespace CodeWalker.Planner
     public partial class PlanController
     {
         public static readonly float[] PlaySpeeds = { 0.5f, 1f, 2f };
-        private const float MoveSeconds = 3f;   // переход между этапами при скорости ×1
+        private const float MoveSeconds = 6f;   // переход между этапами при скорости ×1 (было 3 — вдвое медленнее)
         private const float HoldSeconds = 0.6f; // пауза на каждом этапе
 
         public bool Playing { get; private set; }
