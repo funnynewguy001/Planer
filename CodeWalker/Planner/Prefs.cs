@@ -28,6 +28,9 @@ namespace CodeWalker.Planner
         // «как в моей игре»: время карты идёт по часам компьютера
         public static bool TimeFollowsClock = false;
 
+        // правая кнопка мыши, зажатая и протянутая по карте, крутит время суток (солнце); по умолчанию выключено
+        public static bool RightDragTime = false;
+
         public static readonly string[] CrosshairNames = { "Белый", "Зелёный", "Красный", "Жёлтый" };
         public static readonly uint[] CrosshairColors = { 0xE6FFFFFF, 0xE650E650, 0xE63C3CFF, 0xE600E6FF }; // ABGR
 

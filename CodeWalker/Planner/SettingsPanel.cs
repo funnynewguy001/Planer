@@ -226,6 +226,10 @@ namespace CodeWalker.Planner
             };
             p.Controls.Add(clock);
             y += 32;
+            var rmbTime = new FlatToggle { Text = "Правая кнопка мыши меняет время (солнце)", Checked = Prefs.RightDragTime, Left = Pad, Top = y, Width = p.Width - Pad * 2, Height = 28 };
+            rmbTime.Toggled += on => Prefs.Set(nameof(Prefs.RightDragTime), on);
+            p.Controls.Add(rmbTime);
+            y += 32;
 
             Section(p, "Погода");
             var names = WorldHooks.Weathers?.Invoke() ?? new string[0];

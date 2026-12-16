@@ -6718,7 +6718,7 @@ namespace CodeWalker
                         Renderer.lightdirx += (dx * camera.Sensitivity);
                         Renderer.lightdiry += (dy * camera.Sensitivity);
                     }
-                    else if (Renderer.controltimeofday)
+                    else if (Renderer.controltimeofday && Planner.Prefs.RightDragTime) // в планере — только если включено в настройках
                     {
                         float tod = Renderer.timeofday;
                         tod += (dx - dy) / 30.0f;
