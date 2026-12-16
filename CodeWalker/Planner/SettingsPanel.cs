@@ -256,6 +256,13 @@ namespace CodeWalker.Planner
                 p.Controls.Add(combo);
                 y += 34;
             }
+
+            Section(p, "Обновления · версия " + Updater.CurrentText);
+            PrefToggle(p, "Проверять при запуске", nameof(Prefs.CheckUpdates), Prefs.CheckUpdates);
+            var upd = new FlatButton { Text = "Проверить обновления", Left = Pad, Top = y, Width = p.Width - Pad * 2, Height = 28 };
+            upd.Click += (s, e) => Updater.CheckManually(this);
+            p.Controls.Add(upd);
+            y += 34;
             p.Height = y + 4;
         }
 

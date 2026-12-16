@@ -431,6 +431,9 @@ namespace CodeWalker.Planner
     {
         private readonly PlanController ctl;
         private readonly Label nameLabel, stateLabel;
+        private readonly FlatButton update;
+        private Updater.Info updateInfo;
+        private bool updating;
 
         public PlannerTopBar(PlanController ctl, PlannerPanel panel, Action focusMap)
         {
@@ -458,7 +461,13 @@ namespace CodeWalker.Planner
             var neu = new FlatButton { Text = "Новая", Width = 84, Top = 7, Anchor = AnchorStyles.Top | AnchorStyles.Right, BackColor = Theme.Rail };
             neu.Click += (s, e) => { panel.NewPlan(); focusMap(); };
 
-            Controls.AddRange(new Control[] { brand, lib, nameLabel, stateLabel, save, neu });
+            // вышла новая версия — кнопка рядом с названием стратегии
+            update = new FlatButton { Primary = true, Width = 170, Top = 7, Visible = false, BackColor = Theme.Rail };
+            update.Click += (s, e) => RunUpdate(panel);
+            Updater.Offer = info => { if (IsHandleCreated) BeginInvoke(new Action(() => ShowUpdate(info))); };
+            Updater.StartNow = info => { if (IsHandleCreated) BeginInvoke(new Action(() => { ShowUpdate(info); RunUpdate(panel); })); };
+
+            Controls.AddRange(new Control[] { brand, lib, nameLabel, stateLabel, save, neu, update });
             Resize += (s, e) => { save.Left = Width - save.Width - 16; neu.Left = save.Left - neu.Width - 8; };
             Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Theme.Line });
             SettingsPanel.AttachButton(this, focusMap); // "Настройки" → Слои
@@ -474,6 +483,43 @@ namespace CodeWalker.Planner
             nameLabel.Text = ctl.Plan.Name + (string.IsNullOrEmpty(ctl.Plan.Side) ? "" : "  ·  " + PlanSide.Title(ctl.Plan.Side));
             stateLabel.Left = nameLabel.Right + 10;
             stateLabel.Text = ctl.Dirty ? "не сохранено" : "сохранено";
+            update.Left = stateLabel.Right + 16;
+        }
+
+        private void ShowUpdate(Updater.Info info)
+        {
+            if (updating) return;
+            updateInfo = info;
+            update.Text = "Обновить до " + info.VersionText;
+            new ToolTip().SetToolTip(update, "Вышла новая версия Планера. Скачается и установится сама, Планер откроется заново.");
+            update.Visible = true;
+            Refresh2();
+        }
+
+        private void RunUpdate(PlannerPanel panel)
+        {
+            if (updating || updateInfo == null) return;
+            if (!panel.ConfirmDiscard()) return; // стратегию — сохранить или нет, как при закрытии
+            updating = true;
+            var info = updateInfo;
+            update.Text = "Скачиваю…";
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var setup = Updater.Download(info, pct => { if (IsHandleCreated) BeginInvoke(new Action(() => update.Text = "Скачиваю " + pct + " %")); });
+                    BeginInvoke(new Action(() => { update.Text = "Устанавливаю…"; Updater.InstallAndExit(setup); }));
+                }
+                catch (Exception ex)
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        updating = false;
+                        update.Text = "Обновить до " + info.VersionText;
+                        MessageBox.Show(FindForm(), "Не удалось скачать обновление:\n" + ex.Message, "Обновление", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }));
+                }
+            });
         }
     }
 

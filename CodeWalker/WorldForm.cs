@@ -296,6 +296,7 @@ namespace CodeWalker
             PlannerPanel = new CodeWalker.Planner.PlannerPanel(PlanCtl, () => camera.Position, PlannerFlyTo, PlannerFocusMap, PlannerEyes);
             Controls.Add(PlannerPanel);
             PlannerTop = new CodeWalker.Planner.PlannerTopBar(PlanCtl, PlannerPanel, PlannerFocusMap);
+            CodeWalker.Planner.Updater.CheckInBackground(); // вышла новая версия — в верхней полосе появится «Обновить до …»
             Controls.Add(PlannerTop);
             PlannerStages = new CodeWalker.Planner.StageBar(PlanCtl) { Left = PlannerPanel.Width + 12, Top = PlannerTop.Height + 12 };
             Controls.Add(PlannerStages);
