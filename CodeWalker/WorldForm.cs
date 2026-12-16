@@ -453,9 +453,10 @@ namespace CodeWalker
                 UpdateMousePosition(e);
                 return true;
             }
-            if (e.Button == MouseButtons.Right && PlanCtl.IsDrawingTool)
+            // правая кнопка вращает камеру; если в настройках ПКМ отдана времени суток — только пока рисуешь или ставишь точки
+            if (e.Button == MouseButtons.Right && (!Planner.Prefs.RightDragTime || PlanCtl.IsDrawingTool || PlanCtl.EditingCarPath))
             {
-                PlannerRightDrag = true; // right drag turns the camera while a drawing tool is active
+                PlannerRightDrag = true; // правая кнопка всегда вращает камеру (и пока ставишь точки маршрута)
                 PlannerFocusMap();
                 UpdateMousePosition(e);
                 return true;

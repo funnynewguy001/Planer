@@ -262,7 +262,7 @@ namespace CodeWalker.Planner
             };
             var runRoutes = Add(new FlatButton { Text = "▶  Запуск" }, 30, 6);
             runRoutes.Click += (s, e) => { ctl.PlayRoutes(); focusMap(); };
-            Add(new Label { Text = "Щелчки — точки (на крышу — залезет), Enter — готово\nЩелчок по противнику — убить его в конце\n«Запуск» — человечки и машины поедут по маршрутам\nBackspace — убрать точку, Esc — убрать маршрут", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 8);
+            Add(new Label { Text = "Щелчки — точки (на крышу — залезет), Enter — готово\nПКМ зажать — повернуть камеру, WASD — лететь\nЩелчок по противнику — убить его в конце\n«Запуск» — человечки и машины поедут по маршрутам\nBackspace — убрать точку, Esc — убрать маршрут", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 8);
 
             // тренировка: бег и стрельба от лица игрока
             Section("Тренировка");
