@@ -667,8 +667,19 @@ namespace CodeWalker.Planner
                 if (movableOnly && e.Kind != PlanElementKind.Player && e.Kind != PlanElementKind.Number && e.Kind != PlanElementKind.Car && e.Kind != PlanElementKind.Enemy) continue;
                 if (!Layers.ShowElement(e.Kind)) continue; // hidden layer: can't be grabbed or turned
                 var a = e.Anchor;
+                if (e.Kind == PlanElementKind.Player && e.CarId != 0 && CarById(els, e.CarId) != null)
+                {
+                    // сидит в машине: берётся только щелчком по своему кружку над сиденьем, иначе щелчок — по машине
+                    var c = a + new Vector3(0, 0, SeatHeight);
+                    var ray = p - camPos; float len = ray.Length();
+                    float dc = len > 1e-3f ? Vector3.Cross(c - camPos, ray / len).Length() : Vector3.Distance(c, p);
+                    float r = Math.Max(0.4f, 12f * PixelToWorld(c));
+                    if (dc <= r && dc < bestD) { bestD = dc; best = e; }
+                    continue;
+                }
                 float d = Vector2.Distance(new Vector2(a.X, a.Y), new Vector2(p.X, p.Y));
                 if (Math.Abs(a.Z - p.Z) > 4f) continue;
+                if (e.Kind == PlanElementKind.Car && InCarBody(e, p)) d = Math.Min(d, 1.0f); // щелчок по кузову — машина
                 if (d < bestD) { bestD = d; best = e; }
             }
             return best;
