@@ -190,13 +190,15 @@ namespace CodeWalker.Planner
         /// <summary>При проигрывании: машина с путём едет по нему, сидящие — вместе с машиной.</summary>
         private void ApplyCarPaths(List<PlanElement> frame, PlanStage from, PlanStage to, float f)
         {
-            float s = f * f * (3 - 2 * f);
+            float f0 = f;
             var nextById = new Dictionary<int, PlanElement>();
             foreach (var e in to.Elements) if (e.Id != 0) nextById[e.Id] = e;
             foreach (var m in frame)
             {
                 bool isCar = m.Kind == PlanElementKind.Car;
                 if (!isCar && (m.Kind != PlanElementKind.Player || m.CarId != 0)) continue;
+                f = KindPhase(m.Kind, f0);
+                float s = f * f * (3 - 2 * f);
                 PlanElement src = null;
                 foreach (var a in from.Elements) if (a.Kind == m.Kind && a.Id == m.Id) { src = a; break; }
                 if (src == null || src.Path.Count == 0) continue;

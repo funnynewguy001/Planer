@@ -15,6 +15,10 @@ namespace CodeWalker.Planner
         public static readonly float[] PlaySpeeds = { 0.5f, 1f, 2f };
         private const float MoveSeconds = 6f;   // переход между этапами при скорости ×1 (было 3 — вдвое медленнее)
         private const float HoldSeconds = 0.6f; // пауза на каждом этапе
+        internal const float CarSpeed = 2f;     // машина едет в 2 раза быстрее людей: доезжает за половину перехода и стоит
+
+        /// <summary>Доля перехода для элемента: машины проходят свой путь быстрее.</summary>
+        internal static float KindPhase(PlanElementKind k, float f) => k == PlanElementKind.Car ? Math.Min(1f, f * CarSpeed) : f;
 
         public bool Playing { get; private set; }
         public float PlaySpeed { get; private set; } = 1f;
@@ -154,6 +158,8 @@ namespace CodeWalker.Planner
             {
                 if (Moves(a.Kind) && a.Id != 0 && next.TryGetValue(a.Id, out var b) && a.Points.Count > 0 && b.Points.Count > 0)
                 {
+                    float f0 = f, s0 = s;
+                    f = KindPhase(a.Kind, f0); s = f * f * (3 - 2 * f);
                     var m = PlayClone(a);
                     var pa = a.Anchor; var pb = b.Anchor;
                     var d = Vector3.Lerp(pa, pb, s) - pa;
@@ -167,6 +173,7 @@ namespace CodeWalker.Planner
                           : walkYaw;
                     m.Color = f < 0.5f ? a.Color : b.Color;
                     res.Add(m);
+                    f = f0; s = s0;
                 }
                 else if (f < 0.5f) res.Add(PlayClone(a)); // то, чего нет в следующем этапе, пропадает к середине перехода
                 // (в кадр идут только копии: проигрывание не должно сдвигать настоящие метки)
