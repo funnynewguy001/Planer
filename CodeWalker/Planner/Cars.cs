@@ -1,0 +1,337 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using CodeWalker.Rendering;
+using SharpDX;
+
+namespace CodeWalker.Planner
+{
+    /// <summary>
+    /// Машины: путь точками (щелчок по машине инструментом «Машина», Enter — готово)
+    /// и посадка меток (метку на машину — сесть, с машины — выйти; инструментом «Игрок» щелчок по машине — посадить).
+    /// </summary>
+    public partial class PlanController
+    {
+        public const int CarSeats = 4;
+        private const float CarPickRadius = 3f;
+
+        // машина, которой сейчас рисуют путь
+        private PlanElement pathCar;
+        public bool EditingCarPath { get { lock (SyncRoot) return pathCar != null; } }
+
+        // Сиденья в осях машины: x — вправо, y — вперёд (водитель слева спереди).
+        private static readonly Vector2[] SeatOffsets =
+        {
+            new Vector2(-0.45f, 0.25f), new Vector2(0.45f, 0.25f),
+            new Vector2(-0.45f, -0.75f), new Vector2(0.45f, -0.75f),
+        };
+        private const float SeatHeight = 1.55f; // метка над крышей
+
+        private static Vector3 CarForward(float yaw) => new Vector3(-(float)Math.Sin(yaw), (float)Math.Cos(yaw), 0);
+        private static Vector3 CarRight(float yaw) { var f = CarForward(yaw); return new Vector3(f.Y, -f.X, 0); }
+
+        private static Vector3 SeatPosition(PlanElement car, int seat)
+        {
+            var o = SeatOffsets[Math.Max(0, Math.Min(CarSeats - 1, seat))];
+            return car.Anchor + CarRight(car.Yaw) * o.X + CarForward(car.Yaw) * o.Y;
+        }
+
+        private PlanElement CarById(IList<PlanElement> els, int id)
+        {
+            if (id == 0) return null;
+            foreach (var e in els) if (e.Kind == PlanElementKind.Car && e.Id == id) return e;
+            return null;
+        }
+
+        private int FreeSeat(PlanElement car, PlanElement except = null)
+        {
+            var used = new bool[CarSeats];
+            foreach (var e in Stage.Elements)
+                if (e != except && e.Kind == PlanElementKind.Player && e.CarId == car.Id && e.Seat >= 0 && e.Seat < CarSeats) used[e.Seat] = true;
+            for (int i = 0; i < CarSeats; i++) if (!used[i]) return i;
+            return -1;
+        }
+
+        /// <summary>Сажает метку на свободное место; false — мест нет.</summary>
+        private bool SeatPlayer(PlanElement player, PlanElement car)
+        {
+            int seat = FreeSeat(car, player);
+            if (seat < 0) return false;
+            player.CarId = car.Id;
+            player.Seat = seat;
+            player.Yaw = car.Yaw;
+            var p = SeatPosition(car, seat);
+            if (player.Points.Count == 0) player.Points.Add(new PlanPoint(p)); else player.Points[0] = new PlanPoint(p);
+            return true;
+        }
+
+        /// <summary>Двигает сидящих вместе с машиной (после перетаскивания или поворота машины).</summary>
+        private void SyncSeated(IList<PlanElement> els, PlanElement car)
+        {
+            foreach (var e in els)
+                if (e.Kind == PlanElementKind.Player && e.CarId == car.Id && e.Points.Count > 0)
+                {
+                    e.Points[0] = new PlanPoint(SeatPosition(car, e.Seat));
+                    e.Yaw = car.Yaw;
+                }
+        }
+
+        // ------------------------------------------------------------------ input hooks (под SyncRoot)
+
+        /// <summary>Инструмент «Машина»: щелчок по машине — начать путь, дальше щелчки ставят точки.</summary>
+        private bool CarPathMouseDown()
+        {
+            if (Tool != PlanTool.Car || !hoverHit) return false;
+            if (pathCar != null)
+            {
+                pathCar.Path.Add(new PlanPoint(hoverPos));
+                return true;
+            }
+            var car = FindNearest(hoverPos, CarPickRadius, false, PlanElementKind.Car);
+            if (car == null) return false;
+            PushUndo();
+            car.Path.Clear();
+            pathCar = car;
+            Selected = car;
+            return true;
+        }
+
+        /// <summary>Маршрут человечка: кнопка «Маршрут» при выбранной метке игрока. Дальше щелчки по земле/крышам — точки.</summary>
+        public bool StartRoute()
+        {
+            lock (SyncRoot)
+            {
+                if (Playing) StopPlayLocked();
+                var p = Selected;
+                if (p == null || p.Kind != PlanElementKind.Player || !Stage.Elements.Contains(p)) return false;
+                if (p.CarId != 0) return false; // сидит в машине — едет с ней
+                multi.Clear(); boxing = false; draft = null; grabbed = null;
+                PushUndo();
+                p.Path.Clear();
+                pathCar = p;
+            }
+            RaiseChanged();
+            return true;
+        }
+
+        public bool EditingRoute { get { lock (SyncRoot) return pathCar != null && pathCar.Kind == PlanElementKind.Player; } }
+
+        /// <summary>Пока рисуется маршрут человечка, любой щелчок по карте ставит точку (любой инструмент).</summary>
+        private bool RouteMouseDown()
+        {
+            if (pathCar == null || pathCar.Kind != PlanElementKind.Player) return false;
+            if (hoverHit) pathCar.Path.Add(new PlanPoint(hoverPos));
+            return true;
+        }
+
+        /// <summary>Enter — путь готов, Esc — убрать путь, Backspace — убрать последнюю точку.</summary>
+        private bool CarPathKeyDown(Keys key)
+        {
+            if (pathCar == null) return false;
+            if (key == Keys.Enter) { pathCar = null; return true; }
+            if (key == Keys.Escape) { pathCar.Path.Clear(); pathCar = null; return true; }
+            if (key == Keys.Back) { if (pathCar.Path.Count > 0) pathCar.Path.RemoveAt(pathCar.Path.Count - 1); return true; }
+            return false;
+        }
+
+        /// <summary>Инструмент «Игрок»: щелчок по машине — посадить новую метку в неё.</summary>
+        private bool PlayerOntoCarMouseDown()
+        {
+            if (Tool != PlanTool.Player || !hoverHit) return false;
+            var car = FindNearest(hoverPos, CarPickRadius, false, PlanElementKind.Car);
+            if (car == null) return false;
+            var p = NewElement(PlanElementKind.Player);
+            p.ShowSector = PlayerSector; p.SectorAngle = PlayerSectorAngle; p.SectorRange = PlayerSectorRange;
+            if (!SeatPlayer(p, car)) return true; // мест нет — просто ничего не ставим
+            draft = p;
+            Commit();
+            return true;
+        }
+
+        /// <summary>Отпустили перетаскиваемую метку/машину: посадка, высадка, сидящие едут с машиной.</summary>
+        private void AfterGrabRelease(PlanElement g)
+        {
+            if (g.Kind == PlanElementKind.Car) { SyncSeated(Stage.Elements, g); return; }
+            if (g.Kind != PlanElementKind.Player) return;
+            var car = FindNearest(g.Anchor, CarPickRadius, false, PlanElementKind.Car);
+            if (car != null)
+            {
+                if (car.Id == g.CarId) { g.Points[0] = new PlanPoint(SeatPosition(car, g.Seat)); return; } // осталась в своей машине
+                if (SeatPlayer(g, car)) return;
+            }
+            g.CarId = 0; g.Seat = 0; // вытащили из машины — стоит на земле
+        }
+
+        // ------------------------------------------------------------------ playback
+
+        /// <summary>Точка на пути машины по доле пройденного расстояния.</summary>
+        private static Vector3 AlongPath(List<Vector3> pts, float t, out float yaw)
+        {
+            yaw = float.NaN;
+            float total = 0;
+            for (int i = 0; i + 1 < pts.Count; i++) total += (pts[i + 1] - pts[i]).Length();
+            if (total < 1e-3f) return pts[0];
+            float want = t * total;
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                float len = (pts[i + 1] - pts[i]).Length();
+                if (len < 1e-3f) continue; // повторная точка: отрезок нулевой длины пропускаем
+                var flat = pts[i + 1] - pts[i]; flat.Z = 0;
+                if (flat.Length() > 0.05f) yaw = YawFromTo(pts[i], pts[i + 1]); // на отвесном участке (залезание) не поворачиваемся
+                if (want <= len || i + 2 == pts.Count)
+                {
+                    return Vector3.Lerp(pts[i], pts[i + 1], len > 0 ? Math.Min(1, want / len) : 1);
+                }
+                want -= len;
+            }
+            return pts[pts.Count - 1];
+        }
+
+        /// <summary>При проигрывании: машина с путём едет по нему, сидящие — вместе с машиной.</summary>
+        private void ApplyCarPaths(List<PlanElement> frame, PlanStage from, PlanStage to, float f)
+        {
+            float s = f * f * (3 - 2 * f);
+            var nextById = new Dictionary<int, PlanElement>();
+            foreach (var e in to.Elements) if (e.Id != 0) nextById[e.Id] = e;
+            foreach (var m in frame)
+            {
+                bool isCar = m.Kind == PlanElementKind.Car;
+                if (!isCar && (m.Kind != PlanElementKind.Player || m.CarId != 0)) continue;
+                PlanElement src = null;
+                foreach (var a in from.Elements) if (a.Kind == m.Kind && a.Id == m.Id) { src = a; break; }
+                if (src == null || src.Path.Count == 0) continue;
+                var pts = new List<Vector3> { src.Anchor };
+                foreach (var p in src.Path) pts.Add(p.ToVector3());
+                if (nextById.TryGetValue(m.Id, out var b))
+                {
+                    // в следующем этапе игрок не сдвинут (стоит на старте) — значит, просто бежит по маршруту, назад не возвращаемся
+                    bool unmoved = !isCar && Vector3.Distance(b.Anchor, src.Anchor) < 0.05f;
+                    if ((b.Kind != PlanElementKind.Player || b.CarId == 0) && !unmoved) pts.Add(b.Anchor);
+                    else { var nc = CarById(to.Elements, b.CarId); if (nc != null) pts.Add(SeatPosition(nc, b.Seat)); } // добежал и сел в машину
+                }
+                if (!isCar) pts = WithClimbs(Walkify(pts));
+                var pos = AlongPath(pts, s, out float yaw);
+                if (float.IsNaN(yaw)) yaw = src.Yaw; // путь нулевой длины — машина не поворачивается
+                m.Points[0] = new PlanPoint(pos);
+                m.Yaw = f > 0.92f && b != null ? LerpAngle(yaw, b.Yaw, (f - 0.92f) / 0.08f)
+                      : f < 0.15f ? LerpAngle(src.Yaw, yaw, f / 0.15f) // плавно разворачивается в начале
+                      : yaw;
+            }
+            foreach (var car in frame) if (car.Kind == PlanElementKind.Car) SyncSeated(frame, car);
+        }
+
+        // пеший путь по навмешу между соседними точками маршрута (кэш: считается один раз)
+        private readonly Dictionary<(Vector3, Vector3), List<Vector3>> walkCache = new Dictionary<(Vector3, Vector3), List<Vector3>>();
+        private readonly Dictionary<(Vector3, Vector3), DateTime> walkRetry = new Dictionary<(Vector3, Vector3), DateTime>();
+
+        /// <summary>
+        /// Между точками на одной высоте человечек бежит как в игре — по навигационной сетке (через арки и проходы,
+        /// в обход домов). Перепад больше ClimbHeight — это залаз, его оставляем как поставил человек.
+        /// </summary>
+        private List<Vector3> Walkify(List<Vector3> pts)
+        {
+            var res = new List<Vector3> { pts[0] };
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var a = pts[i - 1]; var b = pts[i];
+                var seg = Math.Abs(b.Z - a.Z) <= ClimbHeight ? WalkSegment(a, b) : null;
+                if (seg != null) for (int k = 1; k < seg.Count; k++) res.Add(seg[k]);
+                else res.Add(b);
+            }
+            return res;
+        }
+
+        private List<Vector3> WalkSegment(Vector3 a, Vector3 b)
+        {
+            var flat = b - a; flat.Z = 0;
+            if (flat.Length() < 2f) return null;
+            var key = (a, b);
+            if (walkCache.TryGetValue(key, out var got)) return got;
+            if (walkRetry.TryGetValue(key, out var when) && DateTime.UtcNow < when) return null;
+            List<Vector3> path; bool pending;
+            try { path = NavWalk.Find(a, b, out pending); }
+            catch { path = null; pending = false; }
+            if (pending) { walkRetry[key] = DateTime.UtcNow.AddSeconds(0.5); return path; } // сетка ещё грузится: не запоминаем, пересчитаем
+            if (walkCache.Count > 2000) walkCache.Clear();
+            walkCache[key] = path;
+            walkRetry.Remove(key);
+            return path;
+        }
+
+        private const float ClimbHeight = 0.8f; // перепад больше — человечек лезет/спрыгивает, а не идёт по склону
+
+        /// <summary>
+        /// Отрезки маршрута с большим перепадом высоты: до цели идём на своей высоте, у края лезем вверх
+        /// (или подходим к краю и спрыгиваем вниз), последние полметра — шаг на точку.
+        /// </summary>
+        internal static List<Vector3> WithClimbs(List<Vector3> pts)
+        {
+            var res = new List<Vector3> { pts[0] };
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var a = res[res.Count - 1]; var b = pts[i];
+                float dz = b.Z - a.Z;
+                var d = b - a; d.Z = 0;
+                float flat = d.Length();
+                if (Math.Abs(dz) > ClimbHeight)
+                {
+                    var dir = flat > 1e-3f ? d / flat : Vector3.Zero;
+                    float step = Math.Min(0.5f, flat * 0.5f);
+                    // вверх: подбегает к стене у точки и лезет; вниз: сразу у края спрыгивает и бежит дальше внизу
+                    var edge = dz > 0 ? new Vector3(b.X, b.Y, 0) - dir * step : new Vector3(a.X, a.Y, 0) + dir * step;
+                    res.Add(new Vector3(edge.X, edge.Y, a.Z));       // подбежал на своей высоте
+                    res.Add(new Vector3(edge.X, edge.Y, b.Z));       // залез / спрыгнул
+                }
+                res.Add(b);
+            }
+            return res;
+        }
+
+        // ------------------------------------------------------------------ rendering
+
+        private void RenderCarPath(PlanElement car, List<VertexTypePC> lines, List<VertexTypePC> tris)
+        {
+            bool editing = car == pathCar;
+            if (car.Path.Count == 0 && !editing) return;
+            var pts = new List<Vector3> { car.Anchor };
+            foreach (var p in car.Path) pts.Add(p.ToVector3());
+            if (car.Kind == PlanElementKind.Player) pts = Walkify(pts); // как реально побежит: через проходы
+            if (editing && hoverHit) pts.Add(hoverPos); // куда ляжет следующая точка
+            for (int i = 0; i < pts.Count; i++) pts[i] += new Vector3(0, 0, Lift);
+            uint col = car.Color;
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                // пунктир: штрих 2.5 м, промежуток 1.5 м
+                var a = pts[i]; var b = pts[i + 1];
+                float len = (b - a).Length();
+                if (len < 0.01f) continue;
+                var d = (b - a) / len;
+                for (float t = 0; t < len; t += 4f)
+                    Ribbon(tris, lines, a + d * t, a + d * Math.Min(len, t + 2.5f), Math.Max(3f, car.Width), col);
+                Ring(lines, b, 0.4f, col, 12);
+            }
+            // стрелка в конце пути
+            if (pts.Count >= 2)
+            {
+                var b = pts[pts.Count - 1]; var a = pts[pts.Count - 2];
+                var d = b - a; d.Z = 0;
+                if (d.Length() > 0.01f)
+                {
+                    d.Normalize();
+                    var side = new Vector3(-d.Y, d.X, 0);
+                    float head = Math.Max(1.5f, Math.Min(6f, 16f * PixelToWorld(b)));
+                    Ribbon(tris, lines, b, b - d * head + side * head * 0.6f, 4f, col);
+                    Ribbon(tris, lines, b, b - d * head - side * head * 0.6f, 4f, col);
+                }
+            }
+        }
+
+        /// <summary>Сидящая в машине метка: цветной кружок над её местом вместо человечка.</summary>
+        private void RenderSeated(PlanElement e, List<VertexTypePC> lines, List<VertexTypePC> tris)
+        {
+            var c = e.Anchor + new Vector3(0, 0, SeatHeight);
+            Ring(lines, c, 0.28f, e.Color, 16, tris, 5f);
+            Ring(lines, c, 0.14f, e.Color, 12, tris, 5f);
+        }
+    }
+}
