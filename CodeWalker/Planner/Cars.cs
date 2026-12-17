@@ -236,14 +236,9 @@ namespace CodeWalker.Planner
         private bool CarPathKeyDown(Keys key)
         {
             if (pathCar == null) return false;
-            if (key == Keys.Enter) { FinishRoute(); return true; }
-            if (key == Keys.Escape)
-            {
-                pathCar.Path.Clear();
-                if (routeGroup != null) foreach (var e in routeGroup) e.Path.Clear();
-                pathCar = null; routeGroup = null;
-                return true;
-            }
+            // Enter и Escape — оба ЗАВЕРШАЮТ маршрут и оставляют нарисованное (чтобы рисовать следующему боту).
+            // Стереть путь можно ластиком или Backspace по точкам.
+            if (key == Keys.Enter || key == Keys.Escape) { FinishRoute(); return true; }
             if (key == Keys.Back) { if (pathCar.Path.Count > 0) pathCar.Path.RemoveAt(pathCar.Path.Count - 1); return true; }
             return false;
         }
