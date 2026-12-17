@@ -1039,26 +1039,24 @@ namespace CodeWalker.Planner
             if (!e.ShowSector || !Layers.Sectors || e.SectorRange <= 0) return;
             if (e.SectorRange > MaxSectorRange) e.SectorRange = MaxSectorRange; // hit registration ends at 120 m
 
-            // view sector on the ground plane at eye height, outline + translucent fill
-            float half = MathUtil.DegreesToRadians(Math.Max(1f, e.SectorAngle) * 0.5f);
-            int steps = Math.Max(4, (int)(e.SectorAngle / 2f));
-            uint fill = (col & 0x00FFFFFF) | 0x40000000;
+            // вместо сектора-веера — пунктирная линия, куда стрелять (от глаз вперёд на дальность)
             var origin = feet + new Vector3(0, 0, 1.2f);
-            Vector3 prev = Vector3.Zero;
-            for (int i = 0; i <= steps; i++)
+            DashLine(lines, origin, origin + fwd * e.SectorRange, col, 2.5f, 1.5f);
+        }
+
+        /// <summary>Пунктирная линия от a до b: штрихи dash, промежутки gap (метры).</summary>
+        private static void DashLine(List<VertexTypePC> lines, Vector3 a, Vector3 b, uint col, float dash, float gap)
+        {
+            var d = b - a; float len = d.Length();
+            if (len < 1e-3f || dash <= 0f) return;
+            var dir = d / len; float t = 0f; bool on = true;
+            while (t < len)
             {
-                float a = e.Yaw - half + (2 * half) * i / steps;
-                var p = origin + new Vector3(-(float)Math.Sin(a), (float)Math.Cos(a), 0) * e.SectorRange;
-                if (i > 0)
-                {
-                    Line(lines, prev, p, col);
-                    Tri(tris, origin, prev, p, fill);
-                }
-                prev = p;
+                float seg = on ? dash : gap;
+                float t2 = Math.Min(len, t + seg);
+                if (on) Line(lines, a + dir * t, a + dir * t2, col);
+                t = t2; on = !on;
             }
-            float a0 = e.Yaw - half, a1 = e.Yaw + half;
-            Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a0), (float)Math.Cos(a0), 0) * e.SectorRange, col);
-            Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a1), (float)Math.Cos(a1), 0) * e.SectorRange, col);
         }
 
         // Seven-segment digits, drawn as lines facing the camera.
