@@ -375,6 +375,14 @@ namespace CodeWalker
                     var r = Raycast(new Ray(new Vector3(x, y, 1500f), -Vector3.UnitZ));
                     return r.Hit ? (float?)r.Position.Z : null;
                 };
+            if (PlanCtl.RayHit == null)
+                PlanCtl.RayHit = (origin, dir, maxDist) =>
+                {
+                    if (!space.Inited || space.BoundsStore == null) return null;
+                    var r = Raycast(new Ray(origin, dir));
+                    if (r.Hit) { float d = (r.Position - origin).Length(); if (d <= maxDist + 0.01f) return (float?)d; }
+                    return null;
+                };
             if (Planner.NavWalk.Space == null && space.Inited) { Planner.NavWalk.Cache = gameFileCache; Planner.NavWalk.Space = space; } // пеший путь по навмешу
             var hit = GetSpaceMouseRay();
             PlanCtl.UpdateHover(hit.Hit, hit.Position, camera, hit.Normal);

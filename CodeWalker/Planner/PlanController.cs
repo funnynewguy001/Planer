@@ -36,6 +36,8 @@ namespace CodeWalker.Planner
         public float PlayerSectorAngle = 10f;
         public float PlayerSectorRange = 120f;
         public bool SectorAsLine = true; // true — пунктирная линия «куда стрелять», false — сектор-веер
+        // луч на преграду: (откуда, направление, макс.дальность) → расстояние до стены или null. Ставит WorldForm.
+        public Func<Vector3, Vector3, float, float?> RayHit;
         public const float MaxSectorRange = 120f; // game units are metres
         public int FlySpeedPercent = 55;
         public int MouseSensPercent = 100; // camera turn speed; 100 % = 0.0017 rad per pixel of mouse drag
@@ -1083,10 +1085,16 @@ namespace CodeWalker.Planner
             if (e.SectorRange > MaxSectorRange) e.SectorRange = MaxSectorRange; // hit registration ends at 120 m
 
             var origin = feet + new Vector3(0, 0, 1.65f); // от головы, а не от середины туловища
+            float range = e.SectorRange;
+            if (RayHit != null) // упереть в стену/забор: не светить сквозь преграду
+            {
+                try { var h = RayHit(origin, fwd, range); if (h.HasValue && h.Value < range) range = Math.Max(0.5f, h.Value - 0.2f); }
+                catch { }
+            }
             if (SectorAsLine)
             {
                 // пунктирная линия, куда стрелять
-                DashLine(lines, origin, origin + fwd * e.SectorRange, col, 2.5f, 1.5f);
+                DashLine(lines, origin, origin + fwd * range, col, 2.5f, 1.5f);
             }
             else
             {
@@ -1098,13 +1106,13 @@ namespace CodeWalker.Planner
                 for (int i = 0; i <= steps; i++)
                 {
                     float a = e.Yaw - half + (2 * half) * i / steps;
-                    var p = origin + new Vector3(-(float)Math.Sin(a), (float)Math.Cos(a), 0) * e.SectorRange;
+                    var p = origin + new Vector3(-(float)Math.Sin(a), (float)Math.Cos(a), 0) * range;
                     if (i > 0) { Line(lines, prev, p, col); Tri(tris, origin, prev, p, fill); }
                     prev = p;
                 }
                 float a0 = e.Yaw - half, a1 = e.Yaw + half;
-                Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a0), (float)Math.Cos(a0), 0) * e.SectorRange, col);
-                Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a1), (float)Math.Cos(a1), 0) * e.SectorRange, col);
+                Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a0), (float)Math.Cos(a0), 0) * range, col);
+                Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a1), (float)Math.Cos(a1), 0) * range, col);
             }
         }
 
