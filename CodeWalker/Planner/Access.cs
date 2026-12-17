@@ -136,7 +136,7 @@ namespace CodeWalker.Planner
             BackColor = Color.FromArgb(18, 20, 24);
             ForeColor = Color.White;
             Font = new Font("Segoe UI", 10f);
-            ClientSize = new Size(460, 340);
+            ClientSize = new Size(460, 360);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var code = Access.ComputerCode();
@@ -160,15 +160,22 @@ namespace CodeWalker.Planner
             {
                 try { Process.Start("https://t.me/" + Access.Bot + "?start=pl_" + code.Replace("-", "")); } catch { }
             };
-            var keyLabel = new Label { Left = 20, Top = 156, Width = 420, Height = 22, Text = "Ключ из бота:" };
+            var link = new LinkLabel
+            {
+                Left = 20, Top = 148, Width = 420, Height = 22, Text = "Ключи выдаёт бот: t.me/" + Access.Bot,
+                LinkColor = Color.FromArgb(110, 180, 255), ActiveLinkColor = Color.White
+            };
+            link.LinkArea = new LinkArea(17, link.Text.Length - 17);
+            link.LinkClicked += (s, e) => { try { Process.Start("https://t.me/" + Access.Bot + "?start=pl_" + code.Replace("-", "")); } catch { } };
+            var keyLabel = new Label { Left = 20, Top = 176, Width = 420, Height = 22, Text = "Ключ из бота:" };
             var keyBox = new TextBox
             {
-                Left = 20, Top = 180, Width = 420, Height = 54, Multiline = true,
+                Left = 20, Top = 200, Width = 420, Height = 54, Multiline = true,
                 BackColor = Color.FromArgb(32, 35, 42), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle
             };
-            var status = new Label { Left = 20, Top = 242, Width = 420, Height = 40, ForeColor = Color.FromArgb(255, 120, 120), Text = why ?? "" };
-            var ok = Btn("Войти", 230, 292, 100);
-            var cancel = Btn("Выход", 340, 292, 100);
+            var status = new Label { Left = 20, Top = 262, Width = 420, Height = 40, ForeColor = Color.FromArgb(255, 120, 120), Text = why ?? "" };
+            var ok = Btn("Войти", 230, 312, 100);
+            var cancel = Btn("Выход", 340, 312, 100);
             ok.BackColor = Color.FromArgb(47, 111, 235);
             ok.Click += (s, e) =>
             {
@@ -182,7 +189,7 @@ namespace CodeWalker.Planner
             };
             cancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
             AcceptButton = ok; CancelButton = cancel;
-            Controls.AddRange(new Control[] { info, codeBox, copy, get, keyLabel, keyBox, status, ok, cancel });
+            Controls.AddRange(new Control[] { info, codeBox, copy, get, link, keyLabel, keyBox, status, ok, cancel });
         }
 
         private static Button Btn(string text, int x, int y, int w)
