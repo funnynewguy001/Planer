@@ -39,8 +39,10 @@ namespace CodeWalker.Planner
         [DataMember(Name = "x")] public float X;
         [DataMember(Name = "y")] public float Y;
         [DataMember(Name = "z")] public float Z;
+        // Взгляд персонажа на этой точке (радианы). 0 — нет: идёт лицом по движению.
+        [DataMember(Name = "f", EmitDefaultValue = false)] public float Yaw;
 
-        public PlanPoint(Vector3 v) { X = v.X; Y = v.Y; Z = v.Z; }
+        public PlanPoint(Vector3 v) { X = v.X; Y = v.Y; Z = v.Z; Yaw = 0f; }
         public Vector3 ToVector3() => new Vector3(X, Y, Z);
     }
 

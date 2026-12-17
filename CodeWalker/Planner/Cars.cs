@@ -240,6 +240,18 @@ namespace CodeWalker.Planner
             // Стереть путь можно ластиком или Backspace по точкам.
             if (key == Keys.Enter || key == Keys.Escape) { FinishRoute(); return true; }
             if (key == Keys.Back) { if (pathCar.Path.Count > 0) pathCar.Path.RemoveAt(pathCar.Path.Count - 1); return true; }
+            if (key == Keys.G && pathCar.Path.Count > 0 && hoverHit) // задать взгляд на последней точке — в сторону курсора
+            {
+                var pt = pathCar.Path[pathCar.Path.Count - 1];
+                var dir = hoverPos - pt.ToVector3();
+                if (Math.Abs(dir.X) > 0.01f || Math.Abs(dir.Y) > 0.01f)
+                {
+                    float yaw = (float)Math.Atan2(-dir.X, dir.Y); // 0 = +Y, как у Yaw меток
+                    pt.Yaw = yaw != 0f ? yaw : 0.0001f;           // 0 зарезервирован под «нет взгляда»
+                    pathCar.Path[pathCar.Path.Count - 1] = pt;
+                }
+                return true;
+            }
             return false;
         }
 
@@ -332,6 +344,19 @@ namespace CodeWalker.Planner
                 }
                 var pos = AlongPath(pts, s, out float yaw);
                 if (float.IsNaN(yaw)) yaw = src.Yaw; // путь нулевой длины — машина не поворачивается
+                // взгляд на точке (клавиша G при рисовании): рядом с такой точкой персонаж смотрит в заданную сторону
+                {
+                    float bestW = 0f, bestYaw = 0f;
+                    foreach (var wp in src.Path)
+                    {
+                        if (wp.Yaw == 0f) continue;
+                        float dx = wp.X - pos.X, dy = wp.Y - pos.Y;
+                        float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                        const float blend = 4f;
+                        if (d < blend) { float w = 1f - d / blend; if (w > bestW) { bestW = w; bestYaw = wp.Yaw; } }
+                    }
+                    if (bestW > 0f) yaw = LerpAngle(yaw, bestYaw, bestW);
+                }
                 m.Points[0] = new PlanPoint(pos);
                 m.Yaw = f > 0.92f && b != null ? LerpAngle(yaw, b.Yaw, (f - 0.92f) / 0.08f)
                       : f < 0.15f ? LerpAngle(src.Yaw, yaw, f / 0.15f) // плавно разворачивается в начале
@@ -447,6 +472,18 @@ namespace CodeWalker.Planner
                 for (float t = 0; t < len; t += 4f)
                     Ribbon(tris, lines, a + d * t, a + d * Math.Min(len, t + 2.5f), Math.Max(3f, car.Width), col);
                 Ring(lines, b, 0.4f, col, 12);
+            }
+            // отметки взгляда на точках (клавиша G при рисовании): короткая стрелка «куда смотрит»
+            foreach (var p in car.Path)
+            {
+                if (p.Yaw == 0f) continue;
+                var o = p.ToVector3() + new Vector3(0, 0, Lift);
+                var fv = new Vector3(-(float)Math.Sin(p.Yaw), (float)Math.Cos(p.Yaw), 0);
+                var tip = o + fv * 3f;
+                var side = new Vector3(-fv.Y, fv.X, 0);
+                Ribbon(tris, lines, o, tip, 3f, col);
+                Ribbon(tris, lines, tip, tip - fv * 1f + side * 0.7f, 3f, col);
+                Ribbon(tris, lines, tip, tip - fv * 1f - side * 0.7f, 3f, col);
             }
             // стрелка в конце пути
             if (pts.Count >= 2)
