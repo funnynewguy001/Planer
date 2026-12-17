@@ -63,6 +63,8 @@ namespace CodeWalker.Planner
 
         // hover (set by render thread)
         private bool hoverHit;
+        /// <summary>Точка под курсором на земле (для линейки), или null.</summary>
+        public Vector3? HoverPoint { get { lock (SyncRoot) return hoverHit ? hoverPos : (Vector3?)null; } }
         private Vector3 hoverNormal = Vector3.UnitZ;
         /// <summary>True when the surface under the mouse is flat enough to stand on.</summary>
         private bool HoverStandable => hoverNormal.Z >= 0.7f && !InForbidden(hoverPos);
@@ -1115,6 +1117,14 @@ namespace CodeWalker.Planner
             {
                 // пунктирная линия, куда стрелять
                 DashLine(lines, origin, origin + fwd * range, col, 2.5f, 1.5f);
+                // линейка: засечки каждые 10 м (крупные каждые 50 м)
+                var sideV = new Vector3(-fwd.Y, fwd.X, 0);
+                for (float m = 10f; m <= range + 0.01f; m += 10f)
+                {
+                    float halfLen = (m % 50f < 0.1f || 50f - (m % 50f) < 0.1f) ? 1.6f : 0.8f;
+                    var cc = origin + fwd * m;
+                    Line(lines, cc - sideV * halfLen, cc + sideV * halfLen, col);
+                }
             }
             else
             {

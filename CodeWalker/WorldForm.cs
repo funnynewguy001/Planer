@@ -6582,6 +6582,21 @@ namespace CodeWalker
             }
 
             CameraPositionTextBox.Text = FloatUtil.GetVector3StringFormat(camera.Position, "0.##");
+
+            if (measureLabel != null)
+            {
+                var sel = PlanCtl.Selected;
+                var hp = PlanCtl.HoverPoint;
+                if (sel != null && sel.Points.Count > 0 && hp.HasValue)
+                {
+                    var a = sel.Points[0].ToVector3(); var b = hp.Value;
+                    float d = (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+                    measureLabel.Text = "Линейка: " + d.ToString("0") + " м (от метки до курсора)";
+                    measureLabel.Visible = true;
+                    measureLabel.Left = (ClientSize.Width - measureLabel.Width) / 2;
+                }
+                else measureLabel.Visible = false;
+            }
         }
 
         private void WorldForm_Load(object sender, EventArgs e)
@@ -6939,6 +6954,7 @@ namespace CodeWalker
         private Button lobbyButton;
         private Button rosterButton;
         private Label lobbyStatus;
+        private Label measureLabel; // линейка: расстояние от выбранной метки до курсора
 
         // Список участников: вставить имена — раздать меткам игроков по порядку
         private void RosterPaste()
@@ -7007,6 +7023,15 @@ namespace CodeWalker
             };
             Controls.Add(lobbyStatus);
             lobbyStatus.BringToFront();
+
+            measureLabel = new Label
+            {
+                AutoSize = true, ForeColor = System.Drawing.Color.FromArgb(255, 220, 120),
+                BackColor = System.Drawing.Color.Transparent, Anchor = AnchorStyles.Top,
+                Top = 62, Left = (ClientSize.Width - 200) / 2, Visible = false
+            };
+            Controls.Add(measureLabel);
+            measureLabel.BringToFront();
 
             lobbyTimer = new System.Windows.Forms.Timer { Interval = 400 };
             lobbyTimer.Tick += (s, e) =>
