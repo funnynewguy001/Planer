@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Planer.ico</ApplicationIcon>
     <!-- версия Планера: одна на программу и установщик (Planer.iss берёт её из exe), по ней работает обновление -->
-    <Version>2.1.5</Version>
+    <Version>2.1.6</Version>
     <Product>Планер</Product>
     <Copyright>dexyfex</Copyright>
     <Company>dexyfex software</Company>

@@ -26,6 +26,7 @@ namespace CodeWalker.GameFiles
         /// которые иначе подменяют текстуры игры через общий словарь).
         /// </summary>
         public static string[] ExtraExcludePaths;
+        public static bool SkipPrologue = true;
 
         /// <summary>
         /// Дополнительные DLC-паки вне папки игры (маппинг Majestic из кэша Miami Graphics): имя пака → путь к его dlc.rpf.
@@ -225,6 +226,8 @@ namespace CodeWalker.GameFiles
 
         private void AddRpfFile(RpfFile file, bool isdlc, bool ismod)
         {
+            // Планер: снежный Норт-Янктон (пролог) лежит поверх острова Кайо-Перико — на Majestic его нет
+            if (SkipPrologue && file.Path.IndexOf("\\levels\\gta5\\_prologue\\", StringComparison.OrdinalIgnoreCase) >= 0) return;
             isdlc = isdlc || (file.NameLower == "update.rpf") || (file.NameLower.StartsWith("dlc") && file.NameLower.EndsWith(".rpf"));
             ismod = ismod || (file.Path.StartsWith("mods\\"));
 
