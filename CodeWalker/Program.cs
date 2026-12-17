@@ -60,7 +60,7 @@ namespace CodeWalker
 
 
             // Планер: вход только по ключу создателя (Planner/Access.cs)
-            if (!CodeWalker.Planner.Access.EnsureAccess()) return;
+            if (!CodeWalker.Planner.Access.EnsureAccess()) return; CodeWalker.Planner.Access.ReportInBackground();
 
             // Always check the GTA folder first thing
             if (!GTAFolder.UpdateGTAFolder(Properties.Settings.Default.RememberGTAFolder))

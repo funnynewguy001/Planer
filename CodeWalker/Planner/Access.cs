@@ -22,6 +22,10 @@ namespace CodeWalker.Planner
         private const string PubY = "ZAdHTgOA/xxGW94hUdTEmA8GejD7q3ecdoAieYtZ5Rg=";
         public const string Bot = "CassHelperbot";
 
+        // админка Otus (вкладка «Планер»): кто пользуется, закрыть доступ
+        private const string ReportUrl = "https://damp-meadow-2f13.melnik29001.workers.dev/planer/report";
+        public static string Label = "";
+
         public static string LicensePath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Planer", "license.key");
 
@@ -106,11 +110,42 @@ namespace CodeWalker.Planner
             string why = null;
             if (!string.IsNullOrEmpty(saved))
             {
-                if (Verify(saved, out var m)) return true;
+                if (Verify(saved, out var m)) { Label = m; return true; }
                 why = m;
             }
             using (var f = new AccessForm(why))
                 return f.ShowDialog() == DialogResult.OK;
+        }
+
+        /// <summary>Отметка «запустил» для админки; закрыт доступ — показать причину и выйти. Без сети — ничего.</summary>
+        public static void ReportInBackground()
+        {
+            var code = ComputerCode();
+            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            var body = "{\"code\":\"" + code + "\",\"version\":\"" + ver.Major + "." + ver.Minor + "." + ver.Build +
+                       "\",\"label\":\"" + (Label ?? "").Replace("\\", "").Replace("\"", "") + "\"}";
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+                    var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(ReportUrl);
+                    req.Method = "POST"; req.ContentType = "application/json"; req.Timeout = 8000;
+                    var bytes = Encoding.UTF8.GetBytes(body);
+                    using (var st = req.GetRequestStream()) st.Write(bytes, 0, bytes.Length);
+                    string resp;
+                    using (var r = req.GetResponse())
+                    using (var sr = new StreamReader(r.GetResponseStream(), Encoding.UTF8)) resp = sr.ReadToEnd();
+                    if (resp.Contains("\"blocked\":true"))
+                    {
+                        var msg = Field(resp, "message");
+                        MessageBox.Show("Доступ к Планеру закрыт создателем." + (string.IsNullOrEmpty(msg) ? "" : "\n\nПричина: " + System.Text.RegularExpressions.Regex.Unescape(msg)),
+                            "Планер", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                        Environment.Exit(0);
+                    }
+                }
+                catch { }
+            });
         }
 
         internal static bool Save(string key)
@@ -181,6 +216,7 @@ namespace CodeWalker.Planner
             {
                 if (Access.Verify(keyBox.Text, out var msg))
                 {
+                    Access.Label = msg;
                     Access.Save(keyBox.Text);
                     DialogResult = DialogResult.OK;
                     Close();
