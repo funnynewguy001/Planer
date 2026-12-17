@@ -308,6 +308,7 @@ namespace CodeWalker
             PlannerCounters.Left = ClientSize.Width - PlannerCounters.Width - 12;
             Controls.Add(PlannerCounters);
             PlannerCounters.BringToFront();
+            PlannerLobbyInit();
             // position labels editor ("Позиции"), floats under the stage bar
             PlannerPositions = new CodeWalker.Planner.PositionsPanel(PlanCtl, PlannerPanel, PlannerTop.Height + 12 + PlannerStages.Height + 12, PlannerFocusMap);
             Controls.Add(PlannerPositions);
@@ -6906,6 +6907,130 @@ namespace CodeWalker
                 }
             }
 
+        }
+
+        // ------------------------------------------------------------------ лобби (совместное редактирование)
+        private CodeWalker.Planner.LobbyClient planLobby;
+        private System.Windows.Forms.Timer lobbyTimer;
+        private volatile bool lobbySendPending;
+        private Button lobbyButton;
+        private Label lobbyStatus;
+
+        private void PlannerLobbyInit()
+        {
+            lobbyButton = new Button
+            {
+                Text = "Лобби", Width = 90, Height = 28, FlatStyle = FlatStyle.Flat,
+                BackColor = System.Drawing.Color.FromArgb(40, 44, 52), ForeColor = System.Drawing.Color.White,
+                Anchor = AnchorStyles.Top, Top = 8
+            };
+            lobbyButton.FlatAppearance.BorderSize = 0;
+            lobbyButton.Left = (ClientSize.Width - lobbyButton.Width) / 2;
+            lobbyButton.Click += (s, e) => LobbyMenu();
+            Controls.Add(lobbyButton);
+            lobbyButton.BringToFront();
+
+            lobbyStatus = new Label
+            {
+                AutoSize = true, ForeColor = System.Drawing.Color.FromArgb(150, 220, 200),
+                BackColor = System.Drawing.Color.Transparent, Anchor = AnchorStyles.Top,
+                Top = 40, Left = (ClientSize.Width - 200) / 2, Visible = false
+            };
+            Controls.Add(lobbyStatus);
+            lobbyStatus.BringToFront();
+
+            lobbyTimer = new System.Windows.Forms.Timer { Interval = 400 };
+            lobbyTimer.Tick += (s, e) =>
+            {
+                if (planLobby != null && planLobby.Connected && lobbySendPending)
+                {
+                    lobbySendPending = false;
+                    try { planLobby.SendPlan(PlanCtl.Snapshot()); } catch { }
+                }
+            };
+            lobbyTimer.Start();
+
+            PlanCtl.Changed += () =>
+            {
+                if (planLobby != null && planLobby.Connected && !PlanCtl.RemoteApplying) lobbySendPending = true;
+            };
+        }
+
+        private void LobbyMenu()
+        {
+            var m = new ContextMenuStrip();
+            if (planLobby != null && planLobby.Connected)
+            {
+                m.Items.Add("Код лобби: " + planLobby.Code + " (копировать)", null, (s, e) => { try { Clipboard.SetText(planLobby.Code); } catch { } });
+                m.Items.Add("Выйти из лобби", null, (s, e) => LobbyLeave());
+            }
+            else
+            {
+                m.Items.Add("Создать лобби", null, (s, e) => LobbyCreate());
+                m.Items.Add("Войти по коду…", null, (s, e) => LobbyJoin());
+            }
+            m.Show(lobbyButton, new System.Drawing.Point(0, lobbyButton.Height));
+        }
+
+        private string LobbyName()
+        {
+            var n = Environment.UserName;
+            return string.IsNullOrWhiteSpace(n) ? "Гость" : n;
+        }
+
+        private void LobbyAttach()
+        {
+            planLobby.PlanReceived += json => { try { PlanCtl.ApplyRemoteSnapshot(json); } catch { } };
+            planLobby.Presence += users =>
+            {
+                lobbyStatus.Visible = true;
+                lobbyStatus.Text = "В лобби " + (planLobby.Code ?? "") + ": " + string.Join(", ", users);
+                lobbyStatus.Left = (ClientSize.Width - lobbyStatus.Width) / 2;
+            };
+            planLobby.Status += text =>
+            {
+                lobbyStatus.Visible = true;
+                lobbyStatus.Text = text;
+                lobbyStatus.Left = (ClientSize.Width - lobbyStatus.Width) / 2;
+            };
+        }
+
+        private void LobbyCreate()
+        {
+            var code = NewLobbyCode();
+            planLobby = new CodeWalker.Planner.LobbyClient();
+            LobbyAttach();
+            planLobby.Connect(code, LobbyName());
+            lobbySendPending = true; // отправить текущий план, чтобы вошедшие его получили
+            try { Clipboard.SetText(code); } catch { }
+            MessageBox.Show("Лобби создано.\n\nКод: " + code + "\n(уже скопирован — отправь друзьям)\n\nОни жмут «Лобби → Войти по коду» и вводят его.",
+                "Лобби", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void LobbyJoin()
+        {
+            var code = CodeWalker.Planner.PlannerPanel.Prompt(this, "Код лобби", "");
+            if (string.IsNullOrWhiteSpace(code)) return;
+            code = code.Trim();
+            planLobby = new CodeWalker.Planner.LobbyClient();
+            LobbyAttach();
+            planLobby.Connect(code, LobbyName());
+        }
+
+        private void LobbyLeave()
+        {
+            try { planLobby?.Close(); } catch { }
+            planLobby = null;
+            if (lobbyStatus != null) lobbyStatus.Text = "Лобби: вышел";
+        }
+
+        private static string NewLobbyCode()
+        {
+            const string abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            var r = new Random();
+            var c = new char[6];
+            for (int i = 0; i < c.Length; i++) c[i] = abc[r.Next(abc.Length)];
+            return new string(c);
         }
 
         // Планер: Enter («готово» для пути/маршрута/зоны) и Tab (спрятать панель) система перехватывает

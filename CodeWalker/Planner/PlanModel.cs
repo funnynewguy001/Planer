@@ -153,6 +153,39 @@ namespace CodeWalker.Planner
             }
         }
 
+        /// <summary>План в строку JSON (для лобби — передача по сети).</summary>
+        public string ToJson()
+        {
+            var ser = new DataContractJsonSerializer(typeof(Plan));
+            using (var ms = new MemoryStream())
+            {
+                ser.WriteObject(ms, this);
+                return System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            }
+        }
+
+        /// <summary>План из строки JSON (из лобби). Чинит пустые списки и Id, как при загрузке файла.</summary>
+        public static Plan FromJson(string json)
+        {
+            var ser = new DataContractJsonSerializer(typeof(Plan));
+            using (var ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)))
+            {
+                var p = (Plan)ser.ReadObject(ms);
+                if (p.Stages == null || p.Stages.Count == 0) p.Stages = new List<PlanStage> { new PlanStage() };
+                foreach (var s in p.Stages)
+                {
+                    if (s.Elements == null) s.Elements = new List<PlanElement>();
+                    foreach (var e in s.Elements)
+                    {
+                        if (e.Points == null) e.Points = new List<PlanPoint>();
+                        if (e.Path == null) e.Path = new List<PlanPoint>();
+                    }
+                }
+                PlanController.EnsureIds(p);
+                return p;
+            }
+        }
+
         public static Plan Load(string path)
         {
             var ser = new DataContractJsonSerializer(typeof(Plan));

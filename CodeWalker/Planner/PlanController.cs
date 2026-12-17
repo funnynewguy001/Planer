@@ -154,6 +154,40 @@ namespace CodeWalker.Planner
             RaiseChanged();
         }
 
+        /// <summary>true пока применяем чужой план из лобби — чтобы не отправить его обратно (защита от эха).</summary>
+        public volatile bool RemoteApplying;
+
+        /// <summary>Текущий план в строку (для отправки в лобби).</summary>
+        public string Snapshot()
+        {
+            lock (SyncRoot) { return Plan.ToJson(); }
+        }
+
+        /// <summary>Применить план, пришедший из лобби от другого участника.</summary>
+        public void ApplyRemoteSnapshot(string json)
+        {
+            Plan p;
+            try { p = Plan.FromJson(json); } catch { return; }
+            RemoteApplying = true;
+            try
+            {
+                lock (SyncRoot)
+                {
+                    if (Playing) StopPlayLocked();
+                    ClearMulti();
+                    Plan = p;
+                    if (Plan.Stages.Count == 0) Plan.Stages.Add(new PlanStage());
+                    if (StageIndex >= Plan.Stages.Count) StageIndex = Plan.Stages.Count - 1;
+                    if (StageIndex < 0) StageIndex = 0;
+                    undo.Clear(); redo.Clear();
+                    draft = null; grabbed = null;
+                    Selected = null;
+                }
+                RaiseChanged();
+            }
+            finally { RemoteApplying = false; }
+        }
+
         public static readonly string BackupFolder = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Планировщик каптов", "Резервные копии");
         private const int BackupsPerPlan = 20;
