@@ -59,6 +59,9 @@ namespace CodeWalker
             Application.SetCompatibleTextRenderingDefault(false);
 
 
+            // Планер: вход только по ключу создателя (Planner/Access.cs)
+            if (!CodeWalker.Planner.Access.EnsureAccess()) return;
+
             // Always check the GTA folder first thing
             if (!GTAFolder.UpdateGTAFolder(Properties.Settings.Default.RememberGTAFolder))
             {
