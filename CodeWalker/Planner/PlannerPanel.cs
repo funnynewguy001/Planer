@@ -26,20 +26,20 @@ namespace CodeWalker.Planner
         {
             new[]
             {
-                // centres of the capt circles, measured in the original planner (Data\zones.json)
-                new MapLocation("Ветряки", 2224, 2056),
-                new MapLocation("Завод", 448, -2026),
-                new MapLocation("Майкл", -941, 109),
-                new MapLocation("Миррор", 1065, -562),
-                new MapLocation("Муравейник", 263, -1963),
-                new MapLocation("Палето", -12, 6454),
-                new MapLocation("Пирс", -1508, -987),
-                new MapLocation("Ребл", 1025, 2358),
-                new MapLocation("Сэнди", 1863, 3728),
-                new MapLocation("Татушка", 1350, -1727),
-                new MapLocation("Ферма", 2411, 4893),
-                new MapLocation("Церковь", 32, -1524),
-                new MapLocation("Яки", -1617, 103),
+                // centres of the capt circles — the zone models from Miami Graphics (heix.rpf), Data\zones.json
+                new MapLocation("Ветряки", 2228, 2059),
+                new MapLocation("Завод", 447, -2023),
+                new MapLocation("Майкл", -942, 114),
+                new MapLocation("Миррор", 1062, -556),
+                new MapLocation("Муравейник", 261, -1967),
+                new MapLocation("Палето", -6, 6466),
+                new MapLocation("Пирс", -1508, -982),
+                new MapLocation("Ребл", 1020, 2361),
+                new MapLocation("Сэнди", 1861, 3727),
+                new MapLocation("Татушка", 1346, -1726),
+                new MapLocation("Ферма", 2407, 4903),
+                new MapLocation("Церковь", 33, -1521),
+                new MapLocation("Яки", -1613, 107),
             },
             new[]
             {

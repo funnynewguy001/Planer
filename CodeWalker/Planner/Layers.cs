@@ -35,6 +35,7 @@ namespace CodeWalker.Planner
 
         // text labels drawn by PositionLabels (another module reads this flag)
         public static bool PositionLabels = true;
+        public static bool AllegriLabels = true;  // подписи всей карты (карта Allegri)
 
         /// <summary>Raised on the UI thread after a switch changes.</summary>
         public static event Action Changed;

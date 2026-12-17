@@ -212,6 +212,27 @@ namespace CodeWalker.Planner
         public readonly PositionLabelStore LabelStore = new PositionLabelStore();
         private bool labelAddPending;
 
+        // подписи всей карты с карты Allegri (Data\labels_allegri.json): видны на любой карте, крупные — издалека, мелкие — вблизи
+        private List<PositionLabel> allegriLabels;
+        private List<PositionLabel> AllegriLabels
+        {
+            get
+            {
+                if (allegriLabels == null)
+                {
+                    allegriLabels = new List<PositionLabel>();
+                    try
+                    {
+                        var f = PositionLabelFile.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "labels_allegri.json"));
+                        if (f?.Maps != null) foreach (var l in f.Maps.Values) if (l != null) allegriLabels.AddRange(l);
+                    }
+                    catch { }
+                }
+                return allegriLabels;
+            }
+        }
+        private static float AllegriRange(PositionLabel p) => p.Size >= 26 ? 6000f : p.Size >= 20 ? 2500f : 900f;
+
         /// <summary>Map whose labels are drawn now: the panel's map while editing, else the chosen capt map.</summary>
         public string LabelMap
         {
@@ -276,11 +297,13 @@ namespace CodeWalker.Planner
 
             bool editing = LabelStore.PanelOpen;
             var mapName = LabelMap;
-            if (string.IsNullOrEmpty(mapName) || (!editing && !Layers.PositionLabels)) { TrimLabelTextures(); return; }
+            bool own = !string.IsNullOrEmpty(mapName) && (editing || Layers.PositionLabels);
+            bool allegri = !editing && Layers.AllegriLabels;
+            if (!own && !allegri) { TrimLabelTextures(); return; }
 
-            PositionLabel selected;
-            List<PositionLabel> items;
-            lock (LabelStore.Sync)
+            PositionLabel selected = null;
+            List<PositionLabel> items = new List<PositionLabel>();
+            if (own) lock (LabelStore.Sync)
             {
                 selected = editing ? LabelStore.Selected : null;
                 items = LabelStore.Snapshot(mapName);
@@ -293,6 +316,13 @@ namespace CodeWalker.Planner
                     selected = si >= 0 && si < items.Count ? items[si] : null;
                 }
             }
+            if (allegri)
+                foreach (var p in AllegriLabels)
+                {
+                    float r = AllegriRange(p);
+                    float dx = p.X - cam.Position.X, dy = p.Y - cam.Position.Y;
+                    if (dx * dx + dy * dy < r * r) items.Add(p);
+                }
             if (items.Count == 0) { TrimLabelTextures(); return; }
 
             float fovf = cam.FieldOfViewFactor > 0 ? cam.FieldOfViewFactor : 1f;

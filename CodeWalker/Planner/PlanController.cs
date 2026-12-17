@@ -17,6 +17,10 @@ namespace CodeWalker.Planner
         public readonly object SyncRoot = new object();
         public PlayerModels Models; // real ped models, set by the host
         public readonly ReduxMarks Marks = new ReduxMarks(); // Gucci Redux capt marks (decals)
+        // метки из Miami Graphics: прострелы, запретки МСЛ, залазы — их же модели, как в игре
+        public readonly ReduxMarks MiamiShoot = ReduxMarks.Miami("prostrel", () => Layers.Shoot, 450f);
+        public readonly ReduxMarks MiamiBans = ReduxMarks.Miami("bans", () => Layers.Forbidden, 1500f);
+        public readonly ReduxMarks MiamiClimbs = ReduxMarks.Miami("climbs", () => Layers.Climb, 450f);
         private Renderer frameRenderer;
 
         public Plan Plan { get; private set; } = new Plan();
@@ -739,7 +743,14 @@ namespace CodeWalker.Planner
                 frameRenderer = renderer;
                 if (renderer.camera != null) { camPos = renderer.camera.Position; camDir = renderer.camera.ViewDirection; }
                 Models?.EnsureLoading();
-                if (renderer.camera != null) Marks.Render(renderer, renderer.camera.Position);
+                if (renderer.camera != null)
+                {
+                    var cp = renderer.camera.Position;
+                    Marks.Render(renderer, cp);
+                    MiamiShoot.Render(renderer, cp);
+                    MiamiBans.Render(renderer, cp);
+                    MiamiClimbs.Render(renderer, cp);
+                }
 
                 ringProbeBudget = 64;
                 RenderZones(lines, tris);

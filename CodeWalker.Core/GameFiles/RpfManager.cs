@@ -14,6 +14,12 @@ namespace CodeWalker.GameFiles
 
         public string Folder { get; private set; }
         public string[] ExcludePaths { get; set; }
+
+        /// <summary>
+        /// Папка с чистыми копиями архивов игры (тот же относительный путь, что в папке GTA).
+        /// Если архив там есть — читается он, а не тот, что в игре (его могли поменять моды/редуксы).
+        /// </summary>
+        public static string OverrideFolder;
         public bool EnableMods { get; set; }
         public bool BuildExtendedJenkIndex { get; set; } = true;
         public Action<string> UpdateStatus { get; private set; }
@@ -59,7 +65,14 @@ namespace CodeWalker.GameFiles
             {
                 try
                 {
-                    RpfFile rf = new RpfFile(rpfpath, rpfpath.Replace(replpath, ""));
+                    string relpath = rpfpath.Replace(replpath, "");
+                    string physpath = rpfpath;
+                    if (!string.IsNullOrEmpty(OverrideFolder))
+                    {
+                        var clean = Path.Combine(OverrideFolder, relpath);
+                        if (File.Exists(clean)) physpath = clean;
+                    }
+                    RpfFile rf = new RpfFile(physpath, relpath);
 
                     if (ExcludePaths != null)
                     {

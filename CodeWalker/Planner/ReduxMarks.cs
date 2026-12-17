@@ -17,6 +17,19 @@ namespace CodeWalker.Planner
         public static string Folder => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "redux");
         public const float DrawRange = 450f;
 
+        // те же метки из других наборов: Data\miami\prostrel (прострелы), bans (запретки МСЛ), climbs (залазы)
+        private readonly string folder;
+        private readonly Func<bool> layer;
+        private readonly float range;
+
+        public ReduxMarks() : this(Folder, () => Layers.ReduxMarks, DrawRange) { }
+        public ReduxMarks(string folder, Func<bool> layer, float range)
+        {
+            this.folder = folder; this.layer = layer; this.range = range;
+        }
+        public static ReduxMarks Miami(string sub, Func<bool> layer, float range) =>
+            new ReduxMarks(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "miami", sub), layer, range);
+
         private readonly Dictionary<uint, Drawable> models = new Dictionary<uint, Drawable>();
         private readonly List<KeyValuePair<YmapEntityDef, Drawable>> marks = new List<KeyValuePair<YmapEntityDef, Drawable>>();
         private bool loaded;
@@ -39,8 +52,8 @@ namespace CodeWalker.Planner
             loaded = true;
             try
             {
-                if (!Directory.Exists(Folder)) return;
-                foreach (var f in Directory.GetFiles(Folder, "*.ydr"))
+                if (!Directory.Exists(folder)) return;
+                foreach (var f in Directory.GetFiles(folder, "*.ydr"))
                 {
                     try
                     {
@@ -52,7 +65,7 @@ namespace CodeWalker.Planner
                     }
                     catch { }
                 }
-                foreach (var f in Directory.GetFiles(Folder, "*.ymap"))
+                foreach (var f in Directory.GetFiles(folder, "*.ymap"))
                 {
                     try
                     {
@@ -75,9 +88,9 @@ namespace CodeWalker.Planner
         /// <summary>Queue the marks near the camera. Called from the render thread.</summary>
         public void Render(Renderer renderer, Vector3 cam)
         {
-            if (!Visible || !Layers.ReduxMarks || renderer == null) return;
+            if (!Visible || !layer() || renderer == null) return;
             if (!loaded) Load();
-            float r2 = DrawRange * DrawRange;
+            float r2 = range * range;
             foreach (var m in marks)
             {
                 var ent = m.Key;

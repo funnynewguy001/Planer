@@ -288,6 +288,7 @@ namespace CodeWalker.Planner
             Row(p, "Стрелки и линии", nameof(Layers.Lines));
             Row(p, "Круги", nameof(Layers.Circles));
             Row(p, "Подписи", nameof(Layers.PositionLabels));
+            Row(p, "Подписи карты Allegri", nameof(Layers.AllegriLabels));
 
             p.Height = y + 4;
         }

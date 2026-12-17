@@ -4794,6 +4794,7 @@ namespace CodeWalker
                 return;
             }
 
+            RpfManager.OverrideFolder = Planner.Prefs.FindCleanMap(); // чистая карта без редуксов, если её скопировали
             gameFileCache.Init(UpdateStatus, LogError);
 
             UpdateDlcListComboBox(gameFileCache.DlcNameList);

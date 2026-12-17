@@ -31,6 +31,21 @@ namespace CodeWalker.Planner
         // правая кнопка мыши, зажатая и протянутая по карте, крутит время суток (солнце); по умолчанию выключено
         public static bool RightDragTime = false;
         public static bool CheckUpdates = true; // при запуске смотреть, нет ли новой версии на GitHub
+        public static bool UseCleanMap = true;  // брать карту из чистой копии архивов (Planer-map), а не из игры с редуксами
+
+        /// <summary>
+        /// Чистая копия архивов игры для Планера: папка Planer-map (в ней files.txt — список скопированных архивов)
+        /// на любом диске или рядом с программой. null — нет, карта читается из игры как есть.
+        /// </summary>
+        public static string FindCleanMap()
+        {
+            if (!UseCleanMap) return null;
+            var cand = new List<string> { Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Planer-map") };
+            try { foreach (var d in DriveInfo.GetDrives()) if (d.DriveType == DriveType.Fixed) cand.Add(Path.Combine(d.Name, "Planer-map")); } catch { }
+            foreach (var c in cand)
+                if (File.Exists(Path.Combine(c, "files.txt")) && Directory.Exists(Path.Combine(c, "update"))) return c;
+            return null;
+        }
 
         public static readonly string[] CrosshairNames = { "Белый", "Зелёный", "Красный", "Жёлтый" };
         public static readonly uint[] CrosshairColors = { 0xE6FFFFFF, 0xE650E650, 0xE63C3CFF, 0xE600E6FF }; // ABGR
