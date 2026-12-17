@@ -754,6 +754,7 @@ namespace CodeWalker.Planner
                 ringProbeBudget = 64;
                 RenderZones(lines, tris);
                 MiamiBans.CollectTris(tris, camPos, 0x553A3AE8u);
+                MiamiBans.CollectTris(renderer.XrayTriVerts, camPos, 0x1E3A3AE8u, 600f); // сквозь здания — бледнее
                 curFrame = FrameElements();
                 foreach (var e in curFrame) RenderElement(e, lines, tris, false);
                 if (grabbed != null && grabGhost != null && !Playing) RenderGhost(grabGhost, grabbed, lines, tris);

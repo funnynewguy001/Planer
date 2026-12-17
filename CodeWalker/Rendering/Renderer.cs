@@ -142,6 +142,7 @@ namespace CodeWalker.Rendering
         public List<MapSphere> WhiteSpheres = new List<MapSphere>();
         public List<VertexTypePC> SelectionLineVerts = new List<VertexTypePC>();
         public List<VertexTypePC> SelectionTriVerts = new List<VertexTypePC>();
+        public List<VertexTypePC> XrayTriVerts = new List<VertexTypePC>(); // Планер: видно сквозь здания (запретки внутри домов)
 
 
         private YmapEntityDef SelectedCarGenEntity = new YmapEntityDef(); //placeholder entity object for drawing cars
@@ -292,6 +293,7 @@ namespace CodeWalker.Rendering
 
             SelectionLineVerts.Clear();
             SelectionTriVerts.Clear();
+            XrayTriVerts.Clear();
             WhiteBoxes.Clear();
             WhiteSpheres.Clear();
             SelectionBoxes.Clear();
@@ -1300,6 +1302,12 @@ namespace CodeWalker.Rendering
             if (SelectionLineVerts.Count > 0)
             {
                 pshader.RenderLines(context, SelectionLineVerts, camera, shaders.GlobalLights);
+            }
+            if (XrayTriVerts.Count > 0)
+            {
+                shaders.SetDepthStencilMode(context, DepthStencilMode.DisableAll);
+                pshader.RenderTriangles(context, XrayTriVerts, camera, shaders.GlobalLights);
+                shaders.SetDepthStencilMode(context, clip ? DepthStencilMode.Enabled : DepthStencilMode.DisableAll);
             }
 
 

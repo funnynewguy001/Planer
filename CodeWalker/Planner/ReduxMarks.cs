@@ -119,12 +119,13 @@ namespace CodeWalker.Planner
         }
 
         /// <summary>Add the marks near the camera as flat-coloured triangles (no game shader).</summary>
-        public void CollectTris(List<VertexTypePC> tris, Vector3 cam, uint col)
+        public void CollectTris(List<VertexTypePC> tris, Vector3 cam, uint col, float maxRange = 0f)
         {
             if (!Visible || !layer()) return;
             if (!loaded) Load();
             if (meshes == null) BuildMeshes();
-            float r2 = range * range;
+            float rr = maxRange > 0f ? Math.Min(range, maxRange) : range;
+            float r2 = rr * rr;
             foreach (var m in meshes)
             {
                 if (Vector3.DistanceSquared(m.Key, cam) > r2) continue;
