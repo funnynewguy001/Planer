@@ -4762,6 +4762,7 @@ namespace CodeWalker
 
         private void SetModsEnabled(bool enable)
         {
+            enable = false; // Планер никогда не читает папку mods\ игры (Redux/ReShade) — только чистую игру
             if (!initialised) return;
             Cursor = Cursors.WaitCursor;
             Task.Run(() =>
@@ -5278,7 +5279,7 @@ namespace CodeWalker
             Renderer.SetWeatherType(s.Weather);
             
 
-            EnableModsCheckBox.Checked = s.EnableMods;
+            EnableModsCheckBox.Checked = false; // Планер не грузит mods\ (Redux), что бы ни стояло в настройках
             DlcLevelComboBox.Text = s.DLC;
             gameFileCache.SelectedDlc = s.DLC;
             EnableDlcCheckBox.Checked = !string.IsNullOrEmpty(s.DLC);
