@@ -1012,6 +1012,10 @@ namespace CodeWalker.GameFiles
 
         }
 
+        // на Majestic одна яхта — hei_yacht (у Пасифик-Блаффс); остальные яхты GTA Online не показываем
+        public static System.Text.RegularExpressions.Regex SkipYmaps = new System.Text.RegularExpressions.Regex(
+            @"^(apa_yacht_|gr_heist_yacht|h4_islandx_yacht|h4_yacht|sf_yacht_|sum_lost_yacht|sum_yacht|m26_1_mp2026_01_additions_yachtfix)",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
         private void InitMapDicts()
         {
             YmapDict = new Dictionary<uint, RpfFileEntry>();
@@ -1027,6 +1031,7 @@ namespace CodeWalker.GameFiles
                         RpfFileEntry fentry = entry as RpfFileEntry;
                         if (entry.NameLower.EndsWith(".ymap"))
                         {
+                            if (SkipYmaps != null && SkipYmaps.IsMatch(entry.NameLower)) continue; // Планер: лишние яхты GTA Online
                             //YmapDict[entry.NameHash] = fentry;
                             YmapDict[entry.ShortNameHash] = fentry;
                         }
