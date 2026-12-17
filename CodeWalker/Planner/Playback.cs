@@ -38,7 +38,7 @@ namespace CodeWalker.Planner
             if (from?.Elements == null) return dur;
             foreach (var a in from.Elements)
             {
-                if (a.Kind != PlanElementKind.Car || a.Speed <= 0f) continue;
+                if ((a.Kind != PlanElementKind.Car && a.Kind != PlanElementKind.Player) || a.Speed <= 0f) continue;
                 float len = CarPathLength(a);
                 if (len <= 0f) continue;
                 float t = len / (a.Speed * KmhToMs);

@@ -323,7 +323,7 @@ namespace CodeWalker.Planner
                     else { var nc = CarById(to.Elements, b.CarId); if (nc != null) pts.Add(SeatPosition(nc, b.Seat)); } // добежал и сел в машину
                 }
                 if (!isCar) pts = WithClimbs(Walkify(pts));
-                if (isCar && m.Speed > 0f) // задана км/ч — едем по пути с реальной скоростью (равномерно)
+                if (m.Speed > 0f) // задана км/ч (машина или человек) — движемся по пути с реальной скоростью
                 {
                     float plen = 0f; for (int pi = 0; pi + 1 < pts.Count; pi++) plen += (pts[pi + 1] - pts[pi]).Length();
                     float dist = m.Speed * KmhToMs * (f0 * carDur);

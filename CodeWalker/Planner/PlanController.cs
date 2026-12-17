@@ -530,6 +530,7 @@ namespace CodeWalker.Planner
                         draft.ShowSector = PlayerSector;
                         draft.SectorAngle = PlayerSectorAngle;
                         draft.SectorRange = PlayerSectorRange;
+                        draft.Speed = PlayerSpeedKmh; // скорость бега из панели
                         playerDragging = true;
                         break;
                     case PlanTool.Enemy:
@@ -714,6 +715,25 @@ namespace CodeWalker.Planner
                 PushUndo();
                 foreach (var st in Plan.Stages) foreach (var e in st.Elements)
                     if (e.Kind == PlanElementKind.Player) e.ShowSector = on;
+            }
+            RaiseChanged();
+        }
+
+        /// <summary>Скорость бега новых человечков, км/ч. 0 — авто.</summary>
+        public float PlayerSpeedKmh = 0f;
+
+        /// <summary>Скорость выбранного человечка, км/ч (или значение для новых).</summary>
+        public float SelectedPlayerSpeed => (Selected != null && Selected.Kind == PlanElementKind.Player) ? Selected.Speed : PlayerSpeedKmh;
+
+        /// <summary>Задать скорость бега (км/ч) выбранному человечку и новым. 0 — авто.</summary>
+        public void SetPlayerSpeed(float kmh)
+        {
+            kmh = kmh < 0f ? 0f : (kmh > 60f ? 60f : kmh);
+            PlayerSpeedKmh = kmh;
+            lock (SyncRoot)
+            {
+                var sel = Selected;
+                if (sel != null && sel.Kind == PlanElementKind.Player && Stage.Elements.Contains(sel)) { PushUndo(); sel.Speed = kmh; }
             }
             RaiseChanged();
         }

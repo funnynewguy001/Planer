@@ -109,7 +109,7 @@ namespace CodeWalker.Planner
         private Panel column;
         private Label toolName, toolHint;
         private SwatchRow swatches;
-        private FlatSlider widthSlider, angleSlider, rangeSlider, speedSlider, sensSlider;
+        private FlatSlider widthSlider, angleSlider, rangeSlider, speedSlider, sensSlider, playerSpeedSlider;
         private FlatToggle sectorToggle, styleToggle;
         private Segmented eyesSeg, modeSeg;
         private ComboBox mapBox;
@@ -218,6 +218,7 @@ namespace CodeWalker.Planner
             styleToggle.Toggled += on => { if (ctl.SectorAsLine != on) ctl.ToggleSectorStyle(); focusMap(); };
             angleSlider = Slider("Угол сектора", 2, 120, (int)ctl.PlayerSectorAngle, v => v + "°", v => ctl.SetSectorAngleAll(v));
             rangeSlider = Slider("Дальность", 5, (int)PlanController.MaxSectorRange, (int)ctl.PlayerSectorRange, v => v + " м", v => ctl.SetSectorRangeAll(v));
+            playerSpeedSlider = Slider("Скорость бега", 0, 30, (int)ctl.PlayerSpeedKmh, v => v == 0 ? "авто" : v + " км/ч", v => ctl.SetPlayerSpeed(v));
             Add(new Label { Text = "Глаза метки", ForeColor = Theme.Fg, Font = Theme.Body, BackColor = Theme.Bg }, 18, 4);
             eyesSeg = Add(new Segmented { Items = new[] { "1-е лицо", "Близко", "Средне", "Далеко" } }, 30, 4);
             eyesSeg.SelectedIndex = -1;
@@ -337,6 +338,7 @@ namespace CodeWalker.Planner
                 widthSlider.Value = (int)ctl.LineWidth;
                 angleSlider.Value = (int)ctl.PlayerSectorAngle;
                 rangeSlider.Value = (int)ctl.PlayerSectorRange;
+                if (playerSpeedSlider != null) playerSpeedSlider.Value = (int)ctl.SelectedPlayerSpeed;
                 speedSlider.Value = ctl.FlySpeedPercent;
                 sensSlider.Value = ctl.MouseSensPercent;
                 sectorToggle.Checked = ctl.PlayerSector;
