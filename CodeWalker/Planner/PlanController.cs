@@ -516,6 +516,7 @@ namespace CodeWalker.Planner
                         draft = NewElement(PlanElementKind.Car);
                         draft.Points.Add(new PlanPoint(hoverPos));
                         draft.Yaw = CameraYaw();
+                        draft.Speed = CarSpeedKmh; // скорость из панели
                         playerDragging = true;
                         break;
                     case PlanTool.Player:
@@ -668,6 +669,25 @@ namespace CodeWalker.Planner
                     sel.Color = color;
                     changed = true;
                 }
+            }
+            RaiseChanged();
+        }
+
+        /// <summary>Скорость для новых машин, км/ч. 0 — авто.</summary>
+        public float CarSpeedKmh = 0f;
+
+        /// <summary>Скорость выбранной машины, км/ч (или значение для новых).</summary>
+        public float SelectedCarSpeed => (Selected != null && Selected.Kind == PlanElementKind.Car) ? Selected.Speed : CarSpeedKmh;
+
+        /// <summary>Задать скорость (км/ч) выбранной машине и новым машинам. 0 — авто.</summary>
+        public void SetCarSpeed(float kmh)
+        {
+            kmh = kmh < 0f ? 0f : (kmh > 500f ? 500f : kmh);
+            CarSpeedKmh = kmh;
+            lock (SyncRoot)
+            {
+                var sel = Selected;
+                if (sel != null && sel.Kind == PlanElementKind.Car && Stage.Elements.Contains(sel)) { PushUndo(); sel.Speed = kmh; }
             }
             RaiseChanged();
         }

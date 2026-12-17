@@ -306,6 +306,7 @@ namespace CodeWalker.Planner
         private void ApplyCarPaths(List<PlanElement> frame, PlanStage from, PlanStage to, float f)
         {
             float f0 = f;
+            float carDur = TransitionSeconds(from); // длительность перехода (растянута под медленную машину)
             var nextById = new Dictionary<int, PlanElement>();
             foreach (var e in to.Elements) if (e.Id != 0) nextById[e.Id] = e;
             foreach (var m in frame)
@@ -327,6 +328,13 @@ namespace CodeWalker.Planner
                     else { var nc = CarById(to.Elements, b.CarId); if (nc != null) pts.Add(SeatPosition(nc, b.Seat)); } // добежал и сел в машину
                 }
                 if (!isCar) pts = WithClimbs(Walkify(pts));
+                if (isCar && m.Speed > 0f) // задана км/ч — едем по пути с реальной скоростью (равномерно)
+                {
+                    float plen = 0f; for (int pi = 0; pi + 1 < pts.Count; pi++) plen += (pts[pi + 1] - pts[pi]).Length();
+                    float dist = m.Speed * KmhToMs * (f0 * carDur);
+                    s = plen > 1e-3f ? Math.Min(1f, dist / plen) : 1f;
+                    f = s;
+                }
                 var pos = AlongPath(pts, s, out float yaw);
                 if (float.IsNaN(yaw)) yaw = src.Yaw; // путь нулевой длины — машина не поворачивается
                 m.Points[0] = new PlanPoint(pos);

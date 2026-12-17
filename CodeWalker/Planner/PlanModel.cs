@@ -77,6 +77,9 @@ namespace CodeWalker.Planner
         // Ник участника (над головой метки игрока/противника); пусто — не показывается
         [DataMember(Name = "nick", EmitDefaultValue = false)] public string Nick;
 
+        // Скорость машины по маршруту, км/ч. 0 — авто (как раньше, в 1,8 раза быстрее людей).
+        [DataMember(Name = "speed", EmitDefaultValue = false)] public float Speed;
+
         public Vector3 Anchor => Points.Count > 0 ? Points[0].ToVector3() : Vector3.Zero;
 
         public PlanElement Clone()

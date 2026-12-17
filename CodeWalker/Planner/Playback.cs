@@ -20,6 +20,33 @@ namespace CodeWalker.Planner
         /// <summary>Доля перехода для элемента: машины проходят свой путь быстрее.</summary>
         internal static float KindPhase(PlanElementKind k, float f) => k == PlanElementKind.Car ? Math.Min(1f, f * CarSpeed) : f;
 
+        internal const float KmhToMs = 1f / 3.6f;   // км/ч → м/с
+
+        /// <summary>Длина пути машины (от неё по точкам Path), метры.</summary>
+        internal static float CarPathLength(PlanElement car)
+        {
+            if (car == null || car.Path == null || car.Path.Count == 0) return 0f;
+            float len = 0f; var prev = car.Anchor;
+            foreach (var p in car.Path) { var v = p.ToVector3(); len += (v - prev).Length(); prev = v; }
+            return len;
+        }
+
+        /// <summary>Длительность перехода этапа: обычная, но не меньше, чем нужно самой медленной машине с заданной км/ч.</summary>
+        private float TransitionSeconds(PlanStage from)
+        {
+            float dur = MoveSeconds;
+            if (from?.Elements == null) return dur;
+            foreach (var a in from.Elements)
+            {
+                if (a.Kind != PlanElementKind.Car || a.Speed <= 0f) continue;
+                float len = CarPathLength(a);
+                if (len <= 0f) continue;
+                float t = len / (a.Speed * KmhToMs);
+                if (t > dur) dur = t;
+            }
+            return dur;
+        }
+
         public bool Playing { get; private set; }
         public float PlaySpeed { get; private set; } = 1f;
         /// <summary>Положение проигрывания в этапах: 1.5 — середина перехода от этапа 2 к этапу 3.</summary>
@@ -119,7 +146,9 @@ namespace CodeWalker.Planner
 
             if (holdLeft > 0) { holdLeft -= dt; return false; }
             float before = PlayPosition;
-            PlayPosition += dt / MoveSeconds;
+            int ti = Math.Min((int)PlayPosition, Plan.Stages.Count - 1);
+            float dur = ti + 1 < Plan.Stages.Count ? TransitionSeconds(Plan.Stages[ti]) : MoveSeconds;
+            PlayPosition += dt / dur;
             int last = Plan.Stages.Count - 1;
             if (PlayPosition >= last)
             {

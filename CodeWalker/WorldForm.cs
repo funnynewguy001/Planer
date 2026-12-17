@@ -460,6 +460,18 @@ namespace CodeWalker
                     if (n != null) PlanCtl.RenameSelected(n);
                     return true;
                 }
+                if (selEl != null && selEl.Kind == CodeWalker.Planner.PlanElementKind.Car)
+                {
+                    var cur = selEl.Speed > 0f ? ((int)selEl.Speed).ToString() : "";
+                    var v = CodeWalker.Planner.PlannerPanel.Prompt(this, "Скорость машины, км/ч (пусто — авто)", cur);
+                    if (v != null)
+                    {
+                        float kmh = 0f;
+                        float.TryParse((v ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out kmh);
+                        PlanCtl.SetCarSpeed(kmh);
+                    }
+                    return true;
+                }
             }
             if (e.Button == MouseButtons.Left && PlanCtl.MouseDown(e.Button))
             {
