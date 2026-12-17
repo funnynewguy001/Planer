@@ -166,9 +166,10 @@ namespace CodeWalker.Planner
                 if (!System.IO.File.Exists(path)) return;
                 System.IO.Directory.CreateDirectory(BackupFolder);
                 string stem = System.IO.Path.GetFileNameWithoutExtension(path);
-                string dst = System.IO.Path.Combine(BackupFolder, $"{stem} {DateTime.Now:yyyy-MM-dd HH-mm-ss}{Plan.FileExtension}");
-                System.IO.File.Copy(path, dst, true);
-                var old = new System.IO.DirectoryInfo(BackupFolder).GetFiles(stem + " ????-??-?? ??-??-??" + Plan.FileExtension);
+                // миллисекунды в имени — иначе две копии в одну секунду затирают друг друга (автоповтор Ctrl+S съедал все 20)
+                string dst = System.IO.Path.Combine(BackupFolder, $"{stem} {DateTime.Now:yyyy-MM-dd HH-mm-ss-fff}{Plan.FileExtension}");
+                System.IO.File.Copy(path, dst, false);
+                var old = new System.IO.DirectoryInfo(BackupFolder).GetFiles(stem + " ????-??-?? ??-??-??*" + Plan.FileExtension);
                 // дата в имени файла: сортируем по имени, новые первыми (дата изменения у копии — от исходника)
                 Array.Sort(old, (a, b) => string.CompareOrdinal(b.Name, a.Name));
                 for (int i = BackupsPerPlan; i < old.Length; i++) old[i].Delete();
@@ -768,7 +769,7 @@ namespace CodeWalker.Planner
                 {
                     float r = Tool == PlanTool.Eraser ? EraserRadius : 0.35f * Math.Max(20, Prefs.CursorSize) / 100f;
                     uint col = Tool == PlanTool.Eraser ? 0xFFFFFFFF : CurrentColor;
-                    if (Tool == PlanTool.Player && !HoverStandable) { col = 0xFF0000FF; r = Math.Max(r, 0.6f); } // red: can't stand here
+                    if ((Tool == PlanTool.Player || Tool == PlanTool.Enemy || Tool == PlanTool.Car) && !HoverStandable) { col = 0xFF0000FF; r = Math.Max(r, 0.6f); } // red: can't stand here
                     Ring(lines, hoverPos + new Vector3(0, 0, Lift), r, col, 24);
                 }
             }

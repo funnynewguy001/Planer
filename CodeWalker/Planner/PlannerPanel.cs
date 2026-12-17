@@ -322,7 +322,11 @@ namespace CodeWalker.Planner
                 rail.Invalidate();
                 toolName.Text = ToolNames.TryGetValue(ctl.Tool, out var n) ? n : "";
                 if (ctl.Tool == PlanTool.ZoneDraw)
-                    toolName.Text += " · " + new[] { "зона", "граница", "запретка", "прострел", "залаз" }[(int)ctl.ZoneDraftKind];
+                {
+                    var kindNames = new[] { "зона", "граница", "запретка", "прострел", "залаз", "круг капта", "спавн" };
+                    int ki = (int)ctl.ZoneDraftKind;
+                    toolName.Text += " · " + (ki >= 0 && ki < kindNames.Length ? kindNames[ki] : ctl.ZoneDraftKind.ToString());
+                }
                 toolHint.Text = ToolHints.TryGetValue(ctl.Tool, out var h) ? h : "";
                 swatches.Current = ctl.CurrentColor;
                 swatches.Invalidate();

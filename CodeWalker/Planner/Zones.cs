@@ -335,6 +335,7 @@ namespace CodeWalker.Planner
         /// <summary>Точка внутри запретки этой карты: туда нельзя ставить метки.</summary>
         private bool InForbidden(Vector3 p)
         {
+            if (MiamiBans != null && MiamiBans.Hit(p)) return true; // красные модели Miami (их в zones.json нет)
             var zm = ActiveZones;
             if (zm == null) return false;
             foreach (var z in zm.Zones)

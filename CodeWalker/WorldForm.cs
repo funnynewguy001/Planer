@@ -409,6 +409,7 @@ namespace CodeWalker
         const float PlannerEyeDist = 0.05f;
         const float PlannerBaseSensitivity = 0.0017f; // rad per pixel at 100 % (CodeWalker's 0.005 was ~3x too fast)
         bool PlannerThirdPerson = false;
+        bool plannerSaveArmed = true; // Ctrl+S: один раз на нажатие (без этого автоповтор затирал резервные копии)
         private void PlannerMakeFreeLook()
         {
             if (camera == null || camera.FollowEntity != camEntity || MapViewEnabled) return;
@@ -6896,6 +6897,26 @@ namespace CodeWalker
 
         }
 
+        // Планер: Enter («готово» для пути/маршрута/зоны) и Tab (спрятать панель) система перехватывает
+        // раньше KeyDown — ProcessDialogKey отдаёт Enter активной кнопке «<<», а Tab уводит фокус в список.
+        // Доводим их до планировщика сами, но не мешаем вводу текста и тренировке.
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if ((keyData == Keys.Enter || keyData == Keys.Tab) && PlanCtl != null)
+            {
+                bool typing = (ActiveControl is TextBox tb && !tb.ReadOnly)
+                           || (ActiveControl is ComboBox cb && cb.DropDownStyle != ComboBoxStyle.DropDownList);
+                bool training = ControlMode != WorldControlMode.Free && PlanCtl.Training;
+                if (!typing && !training)
+                {
+                    var ev = new KeyEventArgs(keyData);
+                    WorldForm_KeyDown(this, ev);
+                    if (ev.Handled) return true;
+                }
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         private void WorldForm_KeyDown(object sender, KeyEventArgs e)
         {
             if (ActiveControl is TextBox)
@@ -6923,9 +6944,10 @@ namespace CodeWalker
             }
             if (e.Control && e.KeyCode == Keys.S)
             {
-                PlannerPanel.SavePlan(e.Shift);
-                e.Handled = true; e.SuppressKeyPress = true;
-                return;
+                // один раз на нажатие: автоповтор Ctrl+S раньше делал резервную копию каждую секунду и затирал все 20.
+                // S не глотаем — Ctrl+S остаётся и «медленно назад» (камера), флаг снимается в KeyUp по S или Ctrl.
+                if (plannerSaveArmed) { PlannerPanel.SavePlan(e.Shift); plannerSaveArmed = false; }
+                goto CodeWalkerKeys;
             }
             if (PlanCtl.KeyDown(e.KeyCode, e.Control))
             {
@@ -7057,6 +7079,7 @@ namespace CodeWalker
         private void WorldForm_KeyUp(object sender, KeyEventArgs e)
         {
             Input.KeyUp(e);
+            if (e.KeyCode == Keys.S || e.KeyCode == Keys.ControlKey) plannerSaveArmed = true; // снова можно сохранить
 
             if (ActiveControl is TextBox)
             {

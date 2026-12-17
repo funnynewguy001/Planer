@@ -139,6 +139,40 @@ namespace CodeWalker.Planner
             }
         }
 
+        /// <summary>Точка внутри запретки: вертикаль через p пересекает модель (ставить сюда метки нельзя).</summary>
+        public bool Hit(Vector3 p)
+        {
+            if (!loaded) Load();
+            if (meshes == null) BuildMeshes();
+            if (meshes == null) return false;
+            foreach (var m in meshes)
+            {
+                float dx = m.Key.X - p.X, dy = m.Key.Y - p.Y;
+                if (dx * dx + dy * dy > 250f * 250f) continue; // быстрый отбор по центру модели
+                var a = m.Value;
+                for (int i = 0; i + 2 < a.Length; i += 3)
+                {
+                    if (PointInTriXY(p.X, p.Y, a[i], a[i + 1], a[i + 2], out float z)
+                        && z > p.Z - 5f && z < p.Z + 120f) // вертикаль через точку задевает пол/крышу запретки
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool PointInTriXY(float px, float py, Vector3 a, Vector3 b, Vector3 c, out float z)
+        {
+            z = 0f;
+            float d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y);
+            if (Math.Abs(d) < 1e-6f) return false;
+            float u = ((b.Y - c.Y) * (px - c.X) + (c.X - b.X) * (py - c.Y)) / d;
+            float v = ((c.Y - a.Y) * (px - c.X) + (a.X - c.X) * (py - c.Y)) / d;
+            float w = 1f - u - v;
+            if (u < 0f || v < 0f || w < 0f) return false;
+            z = u * a.Z + v * b.Z + w * c.Z;
+            return true;
+        }
+
         /// <summary>Queue the marks near the camera. Called from the render thread.</summary>
         public void Render(Renderer renderer, Vector3 cam)
         {
