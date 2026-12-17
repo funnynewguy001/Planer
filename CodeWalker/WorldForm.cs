@@ -6927,7 +6927,40 @@ namespace CodeWalker
         private System.Windows.Forms.Timer lobbyTimer;
         private volatile bool lobbySendPending;
         private Button lobbyButton;
+        private Button rosterButton;
         private Label lobbyStatus;
+
+        // Список участников: вставить имена — раздать меткам игроков по порядку
+        private void RosterPaste()
+        {
+            using (var f = new Form())
+            {
+                f.Text = "Список участников";
+                f.StartPosition = FormStartPosition.CenterParent;
+                f.FormBorderStyle = FormBorderStyle.FixedDialog;
+                f.MaximizeBox = false; f.MinimizeBox = false;
+                f.ClientSize = new System.Drawing.Size(360, 320);
+                f.BackColor = System.Drawing.Color.FromArgb(18, 20, 24);
+                f.ForeColor = System.Drawing.Color.White;
+                var info = new Label { Left = 12, Top = 10, Width = 336, Height = 40, Text = "Вставь имена — по одному в строке. Раздадутся меткам игроков по порядку. Меток на этапе: " + PlanCtl.PlayerCount() };
+                var box = new TextBox { Left = 12, Top = 54, Width = 336, Height = 210, Multiline = true, ScrollBars = ScrollBars.Vertical, BackColor = System.Drawing.Color.FromArgb(32, 35, 42), ForeColor = System.Drawing.Color.White };
+                var ok = new Button { Text = "Раздать", Left = 168, Top = 274, Width = 100, Height = 30, DialogResult = DialogResult.OK };
+                var cancel = new Button { Text = "Отмена", Left = 274, Top = 274, Width = 74, Height = 30, DialogResult = DialogResult.Cancel };
+                f.Controls.AddRange(new Control[] { info, box, ok, cancel });
+                f.CancelButton = cancel;
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var line in (box.Text ?? "").Replace("\r", "").Split('\n'))
+                {
+                    var t = line.Trim();
+                    if (t.Length > 0) names.Add(t);
+                }
+                if (names.Count == 0) return;
+                int done = PlanCtl.AssignNicks(names);
+                MessageBox.Show("Имена розданы: " + done + " из " + names.Count + ".\nМеток игроков на этапе: " + PlanCtl.PlayerCount(),
+                    "Участники", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
 
         private void PlannerLobbyInit()
         {
@@ -6942,6 +6975,18 @@ namespace CodeWalker
             lobbyButton.Click += (s, e) => LobbyMenu();
             Controls.Add(lobbyButton);
             lobbyButton.BringToFront();
+
+            rosterButton = new Button
+            {
+                Text = "Участники", Width = 100, Height = 28, FlatStyle = FlatStyle.Flat,
+                BackColor = System.Drawing.Color.FromArgb(40, 44, 52), ForeColor = System.Drawing.Color.White,
+                Anchor = AnchorStyles.Top, Top = 8
+            };
+            rosterButton.FlatAppearance.BorderSize = 0;
+            rosterButton.Left = (ClientSize.Width - lobbyButton.Width) / 2 + lobbyButton.Width + 8;
+            rosterButton.Click += (s, e) => RosterPaste();
+            Controls.Add(rosterButton);
+            rosterButton.BringToFront();
 
             lobbyStatus = new Label
             {

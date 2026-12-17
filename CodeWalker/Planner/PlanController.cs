@@ -692,6 +692,40 @@ namespace CodeWalker.Planner
             RaiseChanged();
         }
 
+        /// <summary>Сколько меток игроков на текущем этапе (для подсказки при раздаче имён).</summary>
+        public int PlayerCount()
+        {
+            lock (SyncRoot)
+            {
+                int n = 0;
+                foreach (var e in Stage.Elements) if (e.Kind == PlanElementKind.Player) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Раздать имена из списка меткам игроков по порядку их появления. Вернёт, скольким раздали.</summary>
+        public int AssignNicks(System.Collections.Generic.List<string> names)
+        {
+            if (names == null || names.Count == 0) return 0;
+            int done = 0;
+            lock (SyncRoot)
+            {
+                var players = new System.Collections.Generic.List<PlanElement>();
+                foreach (var e in Stage.Elements) if (e.Kind == PlanElementKind.Player) players.Add(e);
+                players.Sort((a, b) => a.Id.CompareTo(b.Id));
+                if (players.Count == 0) return 0;
+                PushUndo();
+                for (int i = 0; i < players.Count && i < names.Count; i++)
+                {
+                    var nm = (names[i] ?? "").Trim();
+                    players[i].Nick = string.IsNullOrEmpty(nm) ? null : nm;
+                    if (!string.IsNullOrEmpty(nm)) done++;
+                }
+            }
+            RaiseChanged();
+            return done;
+        }
+
         /// <summary>Ник выбранной метки (для окна переименования).</summary>
         public string SelectedNick => Selected?.Nick ?? "";
 
