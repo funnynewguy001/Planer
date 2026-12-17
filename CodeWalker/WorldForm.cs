@@ -7001,6 +7001,7 @@ namespace CodeWalker
             planLobby = new CodeWalker.Planner.LobbyClient();
             LobbyAttach();
             planLobby.Connect(code, LobbyName());
+            ApplyLobbyProtection(false); // создатель — без ограничений
             lobbySendPending = true; // отправить текущий план, чтобы вошедшие его получили
             try { Clipboard.SetText(code); } catch { }
             MessageBox.Show("Лобби создано.\n\nКод: " + code + "\n(уже скопирован — отправь друзьям)\n\nОни жмут «Лобби → Войти по коду» и вводят его.",
@@ -7015,12 +7016,14 @@ namespace CodeWalker
             planLobby = new CodeWalker.Planner.LobbyClient();
             LobbyAttach();
             planLobby.Connect(code, LobbyName());
+            ApplyLobbyProtection(true); // участник: сохранять и скринить нельзя
         }
 
         private void LobbyLeave()
         {
             try { planLobby?.Close(); } catch { }
             planLobby = null;
+            ApplyLobbyProtection(false); // ограничения сняты
             if (lobbyStatus != null) lobbyStatus.Text = "Лобби: вышел";
         }
 
@@ -7031,6 +7034,27 @@ namespace CodeWalker
             var c = new char[6];
             for (int i = 0; i < c.Length; i++) c[i] = abc[r.Next(abc.Length)];
             return new string(c);
+        }
+
+        // Защита плана у гостя лобби: нельзя сохранять (SaveAllowed) и нельзя заскринить/записать экран.
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+        private const uint WDA_NONE = 0x0, WDA_MONITOR = 0x1, WDA_EXCLUDEFROMCAPTURE = 0x11;
+
+        private void ApplyLobbyProtection(bool guest)
+        {
+            PlanCtl.SaveAllowed = !guest;
+            try
+            {
+                if (!IsHandleCreated) return;
+                if (guest)
+                {
+                    if (!SetWindowDisplayAffinity(Handle, WDA_EXCLUDEFROMCAPTURE))
+                        SetWindowDisplayAffinity(Handle, WDA_MONITOR); // старый Windows — запасной режим
+                }
+                else SetWindowDisplayAffinity(Handle, WDA_NONE);
+            }
+            catch { }
         }
 
         // Планер: Enter («готово» для пути/маршрута/зоны) и Tab (спрятать панель) система перехватывает

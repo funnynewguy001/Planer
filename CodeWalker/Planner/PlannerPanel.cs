@@ -346,6 +346,7 @@ namespace CodeWalker.Planner
 
         public bool ConfirmDiscard()
         {
+            if (!ctl.SaveAllowed) return true; // гость в лобби сохранять не может — не спрашиваем
             if (!ctl.Dirty) return true;
             var r = MessageBox.Show("Сохранить изменения в «" + ctl.Plan.Name + "»?", "Стратегия", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;
@@ -387,6 +388,12 @@ namespace CodeWalker.Planner
 
         public bool SavePlan(bool saveAs)
         {
+            if (!ctl.SaveAllowed)
+            {
+                MessageBox.Show("Сохранять план может только создатель лобби.\nТы подключён как участник — правь вместе, но сохранить к себе нельзя.",
+                    "Лобби", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return false;
+            }
             string path = ctl.FilePath;
             if (saveAs || string.IsNullOrEmpty(path))
             {

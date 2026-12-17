@@ -157,6 +157,9 @@ namespace CodeWalker.Planner
         /// <summary>true пока применяем чужой план из лобби — чтобы не отправить его обратно (защита от эха).</summary>
         public volatile bool RemoteApplying;
 
+        /// <summary>false — гость в чужом лобби: сохранять план нельзя (защита от слива другим командам).</summary>
+        public bool SaveAllowed { get; set; } = true;
+
         /// <summary>Текущий план в строку (для отправки в лобби).</summary>
         public string Snapshot()
         {
