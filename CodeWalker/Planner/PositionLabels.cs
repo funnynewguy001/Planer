@@ -295,6 +295,8 @@ namespace CodeWalker.Planner
             if (device != labelDevice) { FreeLabelTextures(); labelDevice = device; }
             labelFrame++;
 
+            RenderNicks(renderer, device); // ники участников над головами — всегда, не зависят от подписей карты
+
             bool editing = LabelStore.PanelOpen;
             var mapName = LabelMap;
             bool own = !string.IsNullOrEmpty(mapName) && (editing || Layers.PositionLabels);
@@ -354,6 +356,44 @@ namespace CodeWalker.Planner
             bool clip = renderer.markerdepthclip;
             renderer.markerdepthclip = !editing; // panel open: everything on top
             try { renderer.RenderMarkers(labelBatch); }
+            finally { renderer.markerdepthclip = clip; }
+        }
+
+        private readonly List<MapMarker> nickBatch = new List<MapMarker>();
+        private readonly List<MapMarker> nickMarkers = new List<MapMarker>();
+
+        /// <summary>Ники участников над головами меток текущего кадра (поверх всего).</summary>
+        private void RenderNicks(Renderer renderer, Device device)
+        {
+            var cam = renderer?.camera;
+            var frame = curFrame;
+            if (cam == null || frame == null) return;
+            float fovf = cam.FieldOfViewFactor > 0 ? cam.FieldOfViewFactor : 1f;
+            nickBatch.Clear();
+            int i = 0;
+            foreach (var e in frame)
+            {
+                if (e == null) continue;
+                if (e.Kind != PlanElementKind.Player && e.Kind != PlanElementKind.Enemy) continue;
+                if (e.CarId != 0) continue; // сидящие в машине — не подписываем
+                var nick = (e.Nick ?? "").Trim();
+                if (nick.Length == 0 || e.Points.Count == 0) continue;
+                var world = e.Anchor + new Vector3(0, 0, 2.05f);
+                var rel = world - cam.Position;
+                float depth = Vector3.Dot(rel, cam.ViewDirection);
+                if (depth < 0.5f) continue;
+                var tex = GetLabelTexture(device, nick, 20f, false);
+                if (tex == null) continue;
+                while (nickMarkers.Count <= i) nickMarkers.Add(new MapMarker());
+                var m = nickMarkers[i++];
+                m.Icon = tex.Icon; m.WorldPos = world; m.CamRelPos = rel; m.Distance = depth / fovf;
+                nickBatch.Add(m);
+            }
+            if (nickBatch.Count == 0) return;
+            nickBatch.Sort((a, b) => b.Distance.CompareTo(a.Distance));
+            bool clip = renderer.markerdepthclip;
+            renderer.markerdepthclip = false; // ники поверх всего
+            try { renderer.RenderMarkers(nickBatch); }
             finally { renderer.markerdepthclip = clip; }
         }
 

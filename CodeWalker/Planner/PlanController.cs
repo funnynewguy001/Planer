@@ -635,6 +635,22 @@ namespace CodeWalker.Planner
             RaiseChanged();
         }
 
+        /// <summary>Ник выбранной метки (для окна переименования).</summary>
+        public string SelectedNick => Selected?.Nick ?? "";
+
+        /// <summary>Задать ник выбранной метке (игрок/противник). Пусто — убрать ник.</summary>
+        public void RenameSelected(string nick)
+        {
+            lock (SyncRoot)
+            {
+                var sel = Selected;
+                if (sel == null || !Stage.Elements.Contains(sel)) return;
+                PushUndo();
+                sel.Nick = string.IsNullOrWhiteSpace(nick) ? null : nick.Trim();
+            }
+            RaiseChanged();
+        }
+
         public int CountKind(PlanElementKind kind)
         {
             lock (SyncRoot)

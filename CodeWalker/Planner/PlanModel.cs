@@ -74,6 +74,9 @@ namespace CodeWalker.Planner
         [DataMember(Name = "number")] public int Number;
         [DataMember(Name = "size")] public float Size = 32f;
 
+        // Ник участника (над головой метки игрока/противника); пусто — не показывается
+        [DataMember(Name = "nick", EmitDefaultValue = false)] public string Nick;
+
         public Vector3 Anchor => Points.Count > 0 ? Points[0].ToVector3() : Vector3.Zero;
 
         public PlanElement Clone()

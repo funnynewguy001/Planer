@@ -449,6 +449,17 @@ namespace CodeWalker
         private bool PlannerMouseDown(MouseEventArgs e)
         {
             if (ControlMode != WorldControlMode.Free) return false; // тренировка: мышь управляет человечком
+            // двойной щелчок по метке игрока/противника — задать ник (первый щелчок уже выбрал её)
+            if (e.Button == MouseButtons.Left && e.Clicks == 2)
+            {
+                var selEl = PlanCtl.Selected;
+                if (selEl != null && (selEl.Kind == CodeWalker.Planner.PlanElementKind.Player || selEl.Kind == CodeWalker.Planner.PlanElementKind.Enemy))
+                {
+                    var n = CodeWalker.Planner.PlannerPanel.Prompt(this, "Ник участника", selEl.Nick ?? "");
+                    if (n != null) PlanCtl.RenameSelected(n);
+                    return true;
+                }
+            }
             if (e.Button == MouseButtons.Left && PlanCtl.MouseDown(e.Button))
             {
                 PlannerLeftDown = true;
