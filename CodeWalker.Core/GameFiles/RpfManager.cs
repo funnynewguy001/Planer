@@ -20,6 +20,53 @@ namespace CodeWalker.GameFiles
         /// Если архив там есть — читается он, а не тот, что в игре (его могли поменять моды/редуксы).
         /// </summary>
         public static string OverrideFolder;
+
+        /// <summary>
+        /// Дополнительно пропускаемые пути (например, пакеты dlcpacks, которых нет в dlclist.xml — моды/редуксы,
+        /// которые иначе подменяют текстуры игры через общий словарь).
+        /// </summary>
+        public static string[] ExtraExcludePaths;
+
+        /// <summary>
+        /// Пакеты в update\x64\dlcpacks, которых нет в настоящем списке DLC игры (dlclist.xml из update.rpf).
+        /// Читает update.rpf из OverrideFolder, если он там есть, иначе из папки игры. Ключи GTA5Keys должны быть загружены.
+        /// </summary>
+        public static string[] FindUnlistedDlcPacks(string gtaFolder)
+        {
+            var res = new List<string>();
+            try
+            {
+                string rel = "update\\update.rpf";
+                string phys = Path.Combine(gtaFolder, rel);
+                if (!string.IsNullOrEmpty(OverrideFolder) && File.Exists(Path.Combine(OverrideFolder, rel))) phys = Path.Combine(OverrideFolder, rel);
+                var rf = new RpfFile(phys, rel);
+                rf.ScanStructure(null, null);
+                RpfFileEntry list = null;
+                foreach (var e in rf.AllEntries)
+                    if (e is RpfFileEntry fe && e.NameLower == "dlclist.xml" && e.Path.ToLowerInvariant().Contains("common\\data")) { list = fe; break; }
+                if (list == null) return res.ToArray();
+                var xml = new XmlDocument();
+                var data = rf.ExtractFile(list);
+                using (var ms = new MemoryStream(data)) xml.Load(ms);
+                var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (XmlNode n in xml.GetElementsByTagName("Item"))
+                {
+                    var t = (n.InnerText ?? "").Replace('\\', '/').Trim('/');
+                    var parts = t.Split('/');
+                    if (parts.Length > 0) listed.Add(parts[parts.Length - 1]);
+                }
+                if (listed.Count == 0) return res.ToArray();
+                var dir = Path.Combine(gtaFolder, "update", "x64", "dlcpacks");
+                if (Directory.Exists(dir))
+                    foreach (var d in Directory.GetDirectories(dir))
+                    {
+                        var name = Path.GetFileName(d);
+                        if (!listed.Contains(name)) res.Add("update\\x64\\dlcpacks\\" + name + "\\");
+                    }
+            }
+            catch { }
+            return res.ToArray();
+        }
         public bool EnableMods { get; set; }
         public bool BuildExtendedJenkIndex { get; set; } = true;
         public Action<string> UpdateStatus { get; private set; }
@@ -74,6 +121,13 @@ namespace CodeWalker.GameFiles
                     }
                     RpfFile rf = new RpfFile(physpath, relpath);
 
+                    if (ExtraExcludePaths != null)
+                    {
+                        bool skip = false;
+                        foreach (var ex in ExtraExcludePaths)
+                            if (rf.Path.StartsWith(ex, StringComparison.OrdinalIgnoreCase)) { skip = true; break; }
+                        if (skip) continue;
+                    }
                     if (ExcludePaths != null)
                     {
                         bool excl = false;

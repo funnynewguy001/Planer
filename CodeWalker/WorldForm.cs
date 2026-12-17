@@ -4795,6 +4795,8 @@ namespace CodeWalker
             }
 
             RpfManager.OverrideFolder = Planner.Prefs.FindCleanMap(); // чистая карта без редуксов, если её скопировали
+            // пакеты, которых нет в списке DLC игры (дороги/растительность редуксов) — не читать: иначе их текстуры подменяют игровые
+            RpfManager.ExtraExcludePaths = Planner.Prefs.UseCleanMap ? RpfManager.FindUnlistedDlcPacks(GTAFolder.CurrentGTAFolder) : null;
             gameFileCache.Init(UpdateStatus, LogError);
 
             UpdateDlcListComboBox(gameFileCache.DlcNameList);
