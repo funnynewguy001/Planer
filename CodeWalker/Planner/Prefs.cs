@@ -32,6 +32,34 @@ namespace CodeWalker.Planner
         public static bool RightDragTime = false;
         public static bool CheckUpdates = true; // при запуске смотреть, нет ли новой версии на GitHub
         public static bool UseCleanMap = true;  // брать карту из чистой копии архивов (Planer-map), а не из игры с редуксами
+        public static bool UseMajesticMapping = true; // здания Majestic (казино, ЛСПД и др.) из раздела «Маппинг» Miami Graphics
+
+        /// <summary>Паки маппинга Majestic, скачанные Miami Graphics: cache\&lt;место&gt;\base\vN\dlc.rpf (берётся последняя версия).</summary>
+        public static List<KeyValuePair<string, string>> FindMajesticMapping()
+        {
+            var res = new List<KeyValuePair<string, string>>();
+            if (!UseMajesticMapping) return res;
+            try
+            {
+                var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MiamiGraphics", "cache");
+                if (!Directory.Exists(cache)) return res;
+                foreach (var place in Directory.GetDirectories(cache))
+                {
+                    var bas = Path.Combine(place, "base");
+                    if (!Directory.Exists(bas)) continue;
+                    string best = null; int bestV = -1;
+                    foreach (var v in Directory.GetDirectories(bas))
+                    {
+                        var n = Path.GetFileName(v);
+                        if (n.Length > 1 && n[0] == 'v' && int.TryParse(n.Substring(1), out int vi) && vi > bestV && File.Exists(Path.Combine(v, "dlc.rpf")))
+                        { bestV = vi; best = Path.Combine(v, "dlc.rpf"); }
+                    }
+                    if (best != null) res.Add(new KeyValuePair<string, string>("mj_" + Path.GetFileName(place).ToLowerInvariant(), best));
+                }
+            }
+            catch { }
+            return res;
+        }
 
         /// <summary>
         /// Чистая копия архивов игры для Планера: папка Planer-map (в ней files.txt — список скопированных архивов)

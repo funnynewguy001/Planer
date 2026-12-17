@@ -4797,6 +4797,15 @@ namespace CodeWalker
             RpfManager.OverrideFolder = Planner.Prefs.FindCleanMap(); // чистая карта без редуксов, если её скопировали
             // пакеты, которых нет в списке DLC игры (дороги/растительность редуксов) — не читать: иначе их текстуры подменяют игровые
             RpfManager.ExtraExcludePaths = Planner.Prefs.UseCleanMap ? RpfManager.FindUnlistedDlcPacks(GTAFolder.CurrentGTAFolder) : null;
+            RpfManager.ExtraDlcPacks.Clear();
+            RpfManager.ExtraDlcPacks.AddRange(Planner.Prefs.FindMajesticMapping()); // здания Majestic из кэша Miami
+            if (RpfManager.ExtraDlcPacks.Count > 0)
+            {
+                // паки Majestic — это DLC: включаем DLC игры целиком (до последнего), иначе их здания не встанут
+                gameFileCache.EnableDlc = true;
+                if (!RpfManager.IsExtraDlc(gameFileCache.SelectedDlc ?? "")) gameFileCache.SelectedDlc = "";
+                try { Invoke(new Action(() => { EnableDlcCheckBox.Checked = true; })); } catch { }
+            }
             gameFileCache.Init(UpdateStatus, LogError);
 
             UpdateDlcListComboBox(gameFileCache.DlcNameList);

@@ -28,6 +28,17 @@ namespace CodeWalker.GameFiles
         public static string[] ExtraExcludePaths;
 
         /// <summary>
+        /// Дополнительные DLC-паки вне папки игры (маппинг Majestic из кэша Miami Graphics): имя пака → путь к его dlc.rpf.
+        /// Подключаются после всех DLC игры, поэтому их здания заменяют игровые.
+        /// </summary>
+        public static readonly List<KeyValuePair<string, string>> ExtraDlcPacks = new List<KeyValuePair<string, string>>();
+        public static bool IsExtraDlc(string name)
+        {
+            foreach (var kv in ExtraDlcPacks) if (string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>
         /// Пакеты в update\x64\dlcpacks, которых нет в настоящем списке DLC игры (dlclist.xml из update.rpf).
         /// Читает update.rpf из OverrideFolder, если он там есть, иначе из папки игры. Ключи GTA5Keys должны быть загружены.
         /// </summary>
@@ -155,6 +166,19 @@ namespace CodeWalker.GameFiles
                 {
                     errorLog(rpfpath + ": " + ex.ToString());
                 }
+            }
+
+            foreach (var kv in ExtraDlcPacks)
+            {
+                try
+                {
+                    if (!File.Exists(kv.Value)) continue;
+                    var rf = new RpfFile(kv.Value, "update\\x64\\dlcpacks\\" + kv.Key + "\\dlc.rpf");
+                    rf.ScanStructure(updateStatus, errorLog);
+                    if (rf.LastException != null) continue;
+                    AddRpfFile(rf, false, false);
+                }
+                catch (Exception ex) { errorLog(kv.Value + ": " + ex.ToString()); }
             }
 
             if (buildIndex)

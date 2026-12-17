@@ -354,6 +354,7 @@ namespace CodeWalker.GameFiles
                         DlcPaths.Add(itemnode.InnerText.ToLowerInvariant().Replace('\\', '/').Replace("platform:", "x64"));
                     }
                 }
+                foreach (var kv in RpfManager.ExtraDlcPacks) DlcPaths.Add("dlcpacks:/" + kv.Key.ToLowerInvariant() + "/");
             }
 
 
@@ -576,12 +577,15 @@ namespace CodeWalker.GameFiles
 
             Dictionary<string, List<string>> overlays = new Dictionary<string, List<string>>();
 
+            bool reachedSelected = false;
             foreach (var setupfile in DlcSetupFiles)
             {
                 if (setupfile.DlcFile != null)
                 {
                     //if (setupfile.order > maxdlcorder)
                     //    break;
+                    // после выбранного DLC грузятся только дополнительные паки (маппинг Majestic)
+                    if (reachedSelected && !RpfManager.IsExtraDlc(GetDlcNameFromPath(setupfile.DlcFile.Path))) continue;
 
                     var contentfile = setupfile.ContentFile;
                     var dlcfile = setupfile.DlcFile;
@@ -737,7 +741,8 @@ namespace CodeWalker.GameFiles
 
                     if (dlcname == SelectedDlc)
                     {
-                        break; //everything's loaded up to the selected DLC.
+                        if (RpfManager.ExtraDlcPacks.Count == 0) break; //everything's loaded up to the selected DLC.
+                        reachedSelected = true;
                     }
 
                 }
