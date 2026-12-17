@@ -25,6 +25,7 @@ namespace CodeWalker.Planner
         // админка Otus (вкладка «Планер»): кто пользуется, закрыть доступ
         private const string ReportUrl = "https://damp-meadow-2f13.melnik29001.workers.dev/planer/report";
         public static string Label = "";
+        public const string SubscribeUrl = "https://boosty.to/planerpro";   // оплата подписки и пробный период
 
         public static string LicensePath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Planer", "license.key");
@@ -211,6 +212,9 @@ namespace CodeWalker.Planner
             var status = new Label { Left = 20, Top = 262, Width = 420, Height = 40, ForeColor = Color.FromArgb(255, 120, 120), Text = why ?? "" };
             var ok = Btn("Войти", 230, 312, 100);
             var cancel = Btn("Выход", 340, 312, 100);
+            var sub = Btn("Оформить подписку", 20, 312, 190);
+            sub.BackColor = Color.FromArgb(241, 95, 44);
+            sub.Click += (s, e) => { try { Process.Start(Access.SubscribeUrl); } catch { } };
             ok.BackColor = Color.FromArgb(47, 111, 235);
             ok.Click += (s, e) =>
             {
@@ -225,7 +229,7 @@ namespace CodeWalker.Planner
             };
             cancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
             AcceptButton = ok; CancelButton = cancel;
-            Controls.AddRange(new Control[] { info, codeBox, copy, get, link, keyLabel, keyBox, status, ok, cancel });
+            Controls.AddRange(new Control[] { info, codeBox, copy, get, link, keyLabel, keyBox, status, sub, ok, cancel });
         }
 
         private static Button Btn(string text, int x, int y, int w)
