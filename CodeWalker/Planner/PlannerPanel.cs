@@ -110,7 +110,7 @@ namespace CodeWalker.Planner
         private Label toolName, toolHint;
         private SwatchRow swatches;
         private FlatSlider widthSlider, angleSlider, rangeSlider, speedSlider, sensSlider;
-        private FlatToggle sectorToggle;
+        private FlatToggle sectorToggle, styleToggle;
         private Segmented eyesSeg, modeSeg;
         private ComboBox mapBox;
         private FlatButton eventButton;
@@ -213,9 +213,11 @@ namespace CodeWalker.Planner
             // player
             Section("Игрок");
             sectorToggle = Add(new FlatToggle { Text = "Сектор стрельбы", Checked = ctl.PlayerSector }, 28, 4);
-            sectorToggle.Toggled += on => { ctl.PlayerSector = on; focusMap(); };
-            angleSlider = Slider("Угол сектора", 2, 120, (int)ctl.PlayerSectorAngle, v => v + "°", v => ctl.PlayerSectorAngle = v);
-            rangeSlider = Slider("Дальность", 5, (int)PlanController.MaxSectorRange, (int)ctl.PlayerSectorRange, v => v + " м", v => ctl.PlayerSectorRange = v);
+            sectorToggle.Toggled += on => { ctl.SetSectorOnAll(on); focusMap(); };
+            styleToggle = Add(new FlatToggle { Text = "Пунктир (вместо веера)", Checked = ctl.SectorAsLine }, 28, 4);
+            styleToggle.Toggled += on => { if (ctl.SectorAsLine != on) ctl.ToggleSectorStyle(); focusMap(); };
+            angleSlider = Slider("Угол сектора", 2, 120, (int)ctl.PlayerSectorAngle, v => v + "°", v => ctl.SetSectorAngleAll(v));
+            rangeSlider = Slider("Дальность", 5, (int)PlanController.MaxSectorRange, (int)ctl.PlayerSectorRange, v => v + " м", v => ctl.SetSectorRangeAll(v));
             Add(new Label { Text = "Глаза метки", ForeColor = Theme.Fg, Font = Theme.Body, BackColor = Theme.Bg }, 18, 4);
             eyesSeg = Add(new Segmented { Items = new[] { "1-е лицо", "Близко", "Средне", "Далеко" } }, 30, 4);
             eyesSeg.SelectedIndex = -1;
@@ -338,6 +340,7 @@ namespace CodeWalker.Planner
                 speedSlider.Value = ctl.FlySpeedPercent;
                 sensSlider.Value = ctl.MouseSensPercent;
                 sectorToggle.Checked = ctl.PlayerSector;
+                if (styleToggle != null) styleToggle.Checked = ctl.SectorAsLine;
             }
             finally { updating = false; }
         }

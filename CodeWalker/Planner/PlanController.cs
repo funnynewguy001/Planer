@@ -35,6 +35,7 @@ namespace CodeWalker.Planner
         public bool PlayerSector = true;
         public float PlayerSectorAngle = 10f;
         public float PlayerSectorRange = 120f;
+        public bool SectorAsLine = true; // true — пунктирная линия «куда стрелять», false — сектор-веер
         public const float MaxSectorRange = 120f; // game units are metres
         public int FlySpeedPercent = 55;
         public int MouseSensPercent = 100; // camera turn speed; 100 % = 0.0017 rad per pixel of mouse drag
@@ -673,6 +674,48 @@ namespace CodeWalker.Planner
             RaiseChanged();
         }
 
+        /// <summary>Переключить вид сектора: пунктирная линия ↔ веер (сразу у всех).</summary>
+        public void ToggleSectorStyle() { SectorAsLine = !SectorAsLine; RaiseChanged(); }
+
+        /// <summary>Угол сектора для новых И всех уже поставленных меток.</summary>
+        public void SetSectorAngleAll(float angle)
+        {
+            PlayerSectorAngle = angle;
+            lock (SyncRoot)
+            {
+                PushUndo();
+                foreach (var st in Plan.Stages) foreach (var e in st.Elements)
+                    if (e.Kind == PlanElementKind.Player) e.SectorAngle = angle;
+            }
+            RaiseChanged();
+        }
+
+        /// <summary>Дальность сектора для новых И всех уже поставленных меток.</summary>
+        public void SetSectorRangeAll(float range)
+        {
+            PlayerSectorRange = range;
+            lock (SyncRoot)
+            {
+                PushUndo();
+                foreach (var st in Plan.Stages) foreach (var e in st.Elements)
+                    if (e.Kind == PlanElementKind.Player) e.SectorRange = range;
+            }
+            RaiseChanged();
+        }
+
+        /// <summary>Показывать сектор у новых И всех уже поставленных меток.</summary>
+        public void SetSectorOnAll(bool on)
+        {
+            PlayerSector = on;
+            lock (SyncRoot)
+            {
+                PushUndo();
+                foreach (var st in Plan.Stages) foreach (var e in st.Elements)
+                    if (e.Kind == PlanElementKind.Player) e.ShowSector = on;
+            }
+            RaiseChanged();
+        }
+
         /// <summary>Скорость для новых машин, км/ч. 0 — авто.</summary>
         public float CarSpeedKmh = 0f;
 
@@ -1039,9 +1082,30 @@ namespace CodeWalker.Planner
             if (!e.ShowSector || !Layers.Sectors || e.SectorRange <= 0) return;
             if (e.SectorRange > MaxSectorRange) e.SectorRange = MaxSectorRange; // hit registration ends at 120 m
 
-            // вместо сектора-веера — пунктирная линия, куда стрелять (от глаз вперёд на дальность)
-            var origin = feet + new Vector3(0, 0, 1.2f);
-            DashLine(lines, origin, origin + fwd * e.SectorRange, col, 2.5f, 1.5f);
+            var origin = feet + new Vector3(0, 0, 1.65f); // от головы, а не от середины туловища
+            if (SectorAsLine)
+            {
+                // пунктирная линия, куда стрелять
+                DashLine(lines, origin, origin + fwd * e.SectorRange, col, 2.5f, 1.5f);
+            }
+            else
+            {
+                // сектор-веер: контур + полупрозрачная заливка
+                float half = MathUtil.DegreesToRadians(Math.Max(1f, e.SectorAngle) * 0.5f);
+                int steps = Math.Max(4, (int)(e.SectorAngle / 2f));
+                uint fill = (col & 0x00FFFFFF) | 0x40000000;
+                Vector3 prev = Vector3.Zero;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float a = e.Yaw - half + (2 * half) * i / steps;
+                    var p = origin + new Vector3(-(float)Math.Sin(a), (float)Math.Cos(a), 0) * e.SectorRange;
+                    if (i > 0) { Line(lines, prev, p, col); Tri(tris, origin, prev, p, fill); }
+                    prev = p;
+                }
+                float a0 = e.Yaw - half, a1 = e.Yaw + half;
+                Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a0), (float)Math.Cos(a0), 0) * e.SectorRange, col);
+                Line(lines, origin, origin + new Vector3(-(float)Math.Sin(a1), (float)Math.Cos(a1), 0) * e.SectorRange, col);
+            }
         }
 
         /// <summary>Пунктирная линия от a до b: штрихи dash, промежутки gap (метры).</summary>
