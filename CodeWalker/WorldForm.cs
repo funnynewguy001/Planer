@@ -464,20 +464,22 @@ namespace CodeWalker
                 var selEl = PlanCtl.Selected;
                 if (selEl != null && (selEl.Kind == CodeWalker.Planner.PlanElementKind.Player || selEl.Kind == CodeWalker.Planner.PlanElementKind.Enemy))
                 {
-                    var n = CodeWalker.Planner.PlannerPanel.Prompt(this, "Ник участника", selEl.Nick ?? "");
-                    if (n != null) PlanCtl.RenameSelected(n);
+                    var n = CodeWalker.Planner.PlannerPanel.Prompt(this, "Ник участника (пусто — убрать)", selEl.Nick ?? "", true);
+                    if (n != null) PlanCtl.RenameSelected(n); // "" — полностью убрать ник
+                    PlannerFocusMap();
                     return true;
                 }
                 if (selEl != null && selEl.Kind == CodeWalker.Planner.PlanElementKind.Car)
                 {
                     var cur = selEl.Speed > 0f ? ((int)selEl.Speed).ToString() : "";
-                    var v = CodeWalker.Planner.PlannerPanel.Prompt(this, "Скорость машины, км/ч (пусто — авто)", cur);
+                    var v = CodeWalker.Planner.PlannerPanel.Prompt(this, "Скорость машины, км/ч (пусто — авто)", cur, true);
                     if (v != null)
                     {
                         float kmh = 0f;
-                        float.TryParse((v ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out kmh);
+                        float.TryParse(v.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out kmh);
                         PlanCtl.SetCarSpeed(kmh);
                     }
+                    PlannerFocusMap();
                     return true;
                 }
             }
@@ -6968,6 +6970,7 @@ namespace CodeWalker
                 MessageBox.Show("Имена розданы: " + done + " из " + names.Count + ".\nМеток игроков на этапе: " + PlanCtl.PlayerCount(),
                     "Участники", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+            PlannerFocusMap();
         }
 
         private void PlannerLobbyInit()

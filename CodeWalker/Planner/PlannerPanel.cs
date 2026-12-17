@@ -425,7 +425,7 @@ namespace CodeWalker.Planner
             return string.IsNullOrWhiteSpace(name) ? "Стратегия" : name.Trim();
         }
 
-        public static string Prompt(IWin32Window owner, string title, string value)
+        public static string Prompt(IWin32Window owner, string title, string value, bool allowEmpty = false)
         {
             using (var f = new Form { Text = title, Width = 380, Height = 150, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, BackColor = Theme.Bg, ForeColor = Theme.Fg, Font = Theme.Body })
             {
@@ -435,7 +435,9 @@ namespace CodeWalker.Planner
                 ok.FlatAppearance.BorderSize = 0; cancel.FlatAppearance.BorderSize = 0;
                 f.Controls.AddRange(new Control[] { tb, ok, cancel });
                 f.AcceptButton = ok; f.CancelButton = cancel;
-                return f.ShowDialog(owner) == DialogResult.OK && !string.IsNullOrWhiteSpace(tb.Text) ? tb.Text.Trim() : null;
+                if (f.ShowDialog(owner) != DialogResult.OK) return null;
+                var t = (tb.Text ?? "").Trim();
+                return (allowEmpty || t.Length > 0) ? t : null; // allowEmpty: пустое — тоже результат (чтобы стереть ник)
             }
         }
     }
