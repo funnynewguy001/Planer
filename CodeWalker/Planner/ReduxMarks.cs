@@ -85,6 +85,59 @@ namespace CodeWalker.Planner
             catch { }
         }
 
+        // запретки: сама форма модели, но своим цветом (полупрозрачный красный), а не шейдером игры
+        private List<KeyValuePair<Vector3, Vector3[]>> meshes;
+        private void BuildMeshes()
+        {
+            meshes = new List<KeyValuePair<Vector3, Vector3[]>>();
+            foreach (var m in marks)
+            {
+                var ent = m.Key; var dr = m.Value as DrawableBase;
+                var models = dr?.DrawableModels?.High;
+                if (models == null) continue;
+                var pts = new List<Vector3>();
+                foreach (var mdl in models)
+                {
+                    if (mdl?.Geometries == null) continue;
+                    foreach (var g in mdl.Geometries)
+                    {
+                        var vd = g?.VertexData; var ib = g?.IndexBuffer?.Indices;
+                        if (vd == null || ib == null) continue;
+                        for (int i = 0; i + 2 < ib.Length; i++)
+                        {
+                            if (i % 3 != 0) continue;
+                            for (int k = 0; k < 3; k++)
+                            {
+                                var v = vd.GetVector3(ib[i + k], 0) * ent.Scale;
+                                pts.Add(ent.Position + Vector3.Transform(v, ent.Orientation));
+                            }
+                        }
+                    }
+                }
+                if (pts.Count > 0) meshes.Add(new KeyValuePair<Vector3, Vector3[]>(ent.Position, pts.ToArray()));
+            }
+        }
+
+        /// <summary>Add the marks near the camera as flat-coloured triangles (no game shader).</summary>
+        public void CollectTris(List<VertexTypePC> tris, Vector3 cam, uint col)
+        {
+            if (!Visible || !layer()) return;
+            if (!loaded) Load();
+            if (meshes == null) BuildMeshes();
+            float r2 = range * range;
+            foreach (var m in meshes)
+            {
+                if (Vector3.DistanceSquared(m.Key, cam) > r2) continue;
+                var p = m.Value;
+                for (int i = 0; i + 2 < p.Length; i += 3)
+                {
+                    tris.Add(new VertexTypePC { Position = p[i], Colour = col });
+                    tris.Add(new VertexTypePC { Position = p[i + 1], Colour = col });
+                    tris.Add(new VertexTypePC { Position = p[i + 2], Colour = col });
+                }
+            }
+        }
+
         /// <summary>Queue the marks near the camera. Called from the render thread.</summary>
         public void Render(Renderer renderer, Vector3 cam)
         {

@@ -19,6 +19,7 @@ namespace CodeWalker.Planner
         public readonly ReduxMarks Marks = new ReduxMarks(); // Gucci Redux capt marks (decals)
         // метки из Miami Graphics: прострелы, запретки МСЛ, залазы — их же модели, как в игре
         public readonly ReduxMarks MiamiShoot = ReduxMarks.Miami("prostrel", () => Layers.Shoot, 450f);
+        public readonly ReduxMarks MiamiBans = ReduxMarks.Miami("bans", () => Layers.Forbidden, 1500f); // рисуется треугольниками, своим цветом
         public readonly ReduxMarks MiamiClimbs = ReduxMarks.Miami("climbs", () => Layers.Climb, 450f);
         private Renderer frameRenderer;
 
@@ -752,6 +753,7 @@ namespace CodeWalker.Planner
 
                 ringProbeBudget = 64;
                 RenderZones(lines, tris);
+                MiamiBans.CollectTris(tris, camPos, 0x553A3AE8u);
                 curFrame = FrameElements();
                 foreach (var e in curFrame) RenderElement(e, lines, tris, false);
                 if (grabbed != null && grabGhost != null && !Playing) RenderGhost(grabGhost, grabbed, lines, tris);
