@@ -4834,7 +4834,9 @@ namespace CodeWalker
             // пакеты, которых нет в списке DLC игры (дороги/растительность редуксов) — не читать: иначе их текстуры подменяют игровые
             RpfManager.ExtraExcludePaths = Planner.Prefs.UseCleanMap ? RpfManager.FindUnlistedDlcPacks(GTAFolder.CurrentGTAFolder) : null;
             RpfManager.ExtraDlcPacks.Clear();
-            RpfManager.ExtraDlcPacks.AddRange(Planner.Prefs.FindMajesticMapping()); // здания Majestic из кэша Miami
+            // сначала папка «Планер-здания» (здания в комплекте, без Miami Graphics), иначе — кэш Miami Graphics
+            var bundledB = Planner.Prefs.FindBundledBuildings();
+            RpfManager.ExtraDlcPacks.AddRange(bundledB.Count > 0 ? bundledB : Planner.Prefs.FindMajesticMapping());
             if (RpfManager.ExtraDlcPacks.Count > 0)
             {
                 // паки Majestic — это DLC: включаем DLC игры целиком (до последнего), иначе их здания не встанут

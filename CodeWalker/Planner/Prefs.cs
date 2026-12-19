@@ -61,6 +61,28 @@ namespace CodeWalker.Planner
             return res;
         }
 
+        /// <summary>Здания Majestic из папки «Планер-здания» (рядом с программой или в корне любого диска) — чтобы
+        /// другу НЕ нужен был Miami Graphics. Внутри — файлы *.rpf (по одному на место). Пусто — нет такой папки,
+        /// тогда берём из кэша Miami Graphics (FindMajesticMapping).</summary>
+        public static List<KeyValuePair<string, string>> FindBundledBuildings()
+        {
+            var res = new List<KeyValuePair<string, string>>();
+            try
+            {
+                var cand = new List<string> { Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Планер-здания") };
+                try { foreach (var d in DriveInfo.GetDrives()) if (d.DriveType == DriveType.Fixed) cand.Add(Path.Combine(d.Name, "Планер-здания")); } catch { }
+                foreach (var c in cand)
+                {
+                    if (!Directory.Exists(c)) continue;
+                    foreach (var f in Directory.GetFiles(c, "*.rpf"))
+                        res.Add(new KeyValuePair<string, string>("mjb_" + Path.GetFileNameWithoutExtension(f).ToLowerInvariant(), f));
+                    if (res.Count > 0) break; // берём первую найденную папку
+                }
+            }
+            catch { }
+            return res;
+        }
+
         /// <summary>
         /// Чистая копия архивов игры для Планера: папка Planer-map (в ней files.txt — список скопированных архивов)
         /// на любом диске или рядом с программой. null — нет, карта читается из игры как есть.
