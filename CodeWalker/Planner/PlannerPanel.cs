@@ -287,6 +287,10 @@ namespace CodeWalker.Planner
 
             // stage
             Section("Этап");
+            var undoBtn = Add(new FlatButton { Text = "↶ Назад (отменить)" }, 30, 6);
+            undoBtn.Click += (s, e) => { ctl.Undo(); focusMap(); };
+            var redoBtn = Add(new FlatButton { Text = "↷ Вперёд (вернуть)" }, 30, 8);
+            redoBtn.Click += (s, e) => { ctl.Redo(); focusMap(); };
             var clear = Add(new FlatButton { Text = "Очистить этап" }, 30, 8);
             clear.Click += (s, e) =>
             {
@@ -295,6 +299,40 @@ namespace CodeWalker.Planner
                 focusMap();
             };
             Add(new Label { Text = "Ctrl+Z — отменить, Ctrl+Y — вернуть, Delete — удалить\nПробел — проиграть этапы, Tab — спрятать панель", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 12);
+
+            // быстрые слоты тактик: сохранить текущее как Атаку/Защиту и вернуть одной кнопкой (даже после очистки)
+            Section("Тактики");
+            var loadA = Add(new FlatButton { Text = "⚔  Атака", Primary = true }, 30, 6);
+            loadA.Click += (s, e) => { LoadSlot("attack", "Атака"); focusMap(); };
+            var loadD = Add(new FlatButton { Text = "🛡  Защита", Primary = true }, 30, 6);
+            loadD.Click += (s, e) => { LoadSlot("defense", "Защита"); focusMap(); };
+            var saveA = Add(new FlatButton { Text = "💾 Сохранить как Атаку" }, 30, 6);
+            saveA.Click += (s, e) => { SaveSlot("attack", "Атака"); focusMap(); };
+            var saveD = Add(new FlatButton { Text = "💾 Сохранить как Защиту" }, 30, 6);
+            saveD.Click += (s, e) => { SaveSlot("defense", "Защита"); focusMap(); };
+            Add(new Label { Text = "Сохрани тактику, а потом кнопкой «Атака»/«Защита» вернёшь\nвсе метки — даже если очистил этап.", ForeColor = Theme.Faint, Font = Theme.Small, BackColor = Theme.Bg }, 32, 12);
+        }
+
+        private static string SlotPath(string slot) => Path.Combine(LibraryFolder, "_тактика_" + slot + Plan.FileExtension);
+
+        private void SaveSlot(string slot, string name)
+        {
+            try
+            {
+                Directory.CreateDirectory(LibraryFolder);
+                ctl.SaveCopy(SlotPath(slot), getCameraPos());
+                MessageBox.Show("Тактика «" + name + "» сохранена.\nВернуть её — кнопкой «" + name + "».", "Тактики", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) { MessageBox.Show("Не удалось сохранить: " + ex.Message, "Тактики", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        private void LoadSlot(string slot, string name)
+        {
+            var p = SlotPath(slot);
+            if (!File.Exists(p)) { MessageBox.Show("Тактика «" + name + "» ещё не сохранена.\nСначала нажми «Сохранить как " + name + "».", "Тактики", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (!ConfirmDiscard()) return;
+            try { ctl.Load(p); }
+            catch (Exception ex) { MessageBox.Show("Не удалось загрузить: " + ex.Message, "Тактики", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
         private void FillMaps()

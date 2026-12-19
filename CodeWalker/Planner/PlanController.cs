@@ -196,6 +196,14 @@ namespace CodeWalker.Planner
             finally { RemoteApplying = false; }
         }
 
+        /// <summary>Сохранить копию плана в путь, не меняя текущий файл/несохранённость (для слотов Атака/Защита).</summary>
+        public void SaveCopy(string path, Vector3 cameraPos)
+        {
+            Plan copy;
+            lock (SyncRoot) { Plan.CameraPosition = new PlanPoint(cameraPos); copy = Plan.Clone(); }
+            copy.Save(path);
+        }
+
         public static readonly string BackupFolder = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Планировщик каптов", "Резервные копии");
         private const int BackupsPerPlan = 20;
@@ -594,18 +602,32 @@ namespace CodeWalker.Planner
         }
 
         /// <summary>Shift + wheel over a player turns it.</summary>
-        public bool MouseWheel(int delta, bool shift)
+        public bool MouseWheel(int delta, bool shift, bool ctrl = false)
         {
-            if (!shift) return false;
+            if (!shift && !ctrl) return false;
             lock (SyncRoot)
             {
-                if (!hoverHit) return false;
-                var p = FindNearest(hoverPos, 2.0f, false, PlanElementKind.Player)
+                // метка под курсором, иначе — выбранная (после щелчка крути/наклоняй выбранную)
+                PlanElement p = null;
+                if (hoverHit)
+                    p = FindNearest(hoverPos, 2.0f, false, PlanElementKind.Player)
+                     ?? FindNearest(hoverPos, 2.0f, false, PlanElementKind.Enemy)
                      ?? FindNearest(hoverPos, 3.0f, false, PlanElementKind.Car);
+                if (p == null && Selected != null && Stage.Elements.Contains(Selected)
+                    && (Selected.Kind == PlanElementKind.Player || Selected.Kind == PlanElementKind.Enemy || Selected.Kind == PlanElementKind.Car))
+                    p = Selected;
                 if (p == null) return false;
                 PushUndo();
-                p.Yaw += (delta > 0 ? 1 : -1) * (float)(Math.PI / 18); // 10 degrees
-                if (p.Kind == PlanElementKind.Car) SyncSeated(Stage.Elements, p);
+                if (ctrl) // наклон взгляда вверх/вниз
+                {
+                    p.Pitch += (delta > 0 ? 1 : -1) * (float)(Math.PI / 36); // 5°
+                    p.Pitch = Math.Max(-1.3f, Math.Min(1.3f, p.Pitch));       // ±~75°
+                }
+                else // поворот вокруг оси
+                {
+                    p.Yaw += (delta > 0 ? 1 : -1) * (float)(Math.PI / 18); // 10°
+                    if (p.Kind == PlanElementKind.Car) SyncSeated(Stage.Elements, p);
+                }
             }
             RaiseChanged();
             return true;
@@ -1098,8 +1120,9 @@ namespace CodeWalker.Planner
             }
             }
 
-            // facing
-            var fwd = new Vector3(-(float)Math.Sin(e.Yaw), (float)Math.Cos(e.Yaw), 0);
+            // facing (с наклоном Pitch вверх/вниз — Ctrl+колесо)
+            float cosP = (float)Math.Cos(e.Pitch), sinP = (float)Math.Sin(e.Pitch);
+            var fwd = new Vector3(-(float)Math.Sin(e.Yaw) * cosP, (float)Math.Cos(e.Yaw) * cosP, sinP);
             var eye = feet + new Vector3(0, 0, 1.6f);
             Line(lines, eye, eye + fwd * 1.2f, col);
 

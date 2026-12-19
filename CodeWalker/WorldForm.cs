@@ -6929,7 +6929,7 @@ namespace CodeWalker
 
         private void WorldForm_MouseWheel(object sender, MouseEventArgs e)
         {
-            if (PlanCtl.MouseWheel(e.Delta, (ModifierKeys & Keys.Shift) > 0)) return;
+            if (PlanCtl.MouseWheel(e.Delta, (ModifierKeys & Keys.Shift) > 0, (ModifierKeys & Keys.Control) > 0)) return;
 
             if (e.Delta != 0)
             {
